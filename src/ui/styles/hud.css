@@ -3,7 +3,7 @@
 .team-0 { --ink: #ffc23c; }
 .team-1 { --ink: var(--bramble); }
 
-.tv-match { display: grid; grid-template-columns: 15.5vw 1fr 15.5vw; gap: 0.6vw; padding: 1.6vmin 1.4vmin; background: radial-gradient(ellipse 80% 70% at 50% 52%, #1c3633, var(--night) 60%, var(--night-deep)); }
+.tv-match { display: grid; grid-template-columns: max(15.5vw, 23vmin) minmax(0, 1fr) max(15.5vw, 23vmin); gap: 0.6vw; padding: 1.6vmin 1.4vmin; background: radial-gradient(ellipse 80% 70% at 50% 52%, #1c3633, var(--night) 60%, var(--night-deep)); }
 .tv-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1.1vmin; }
 .tv-match .field { flex: 1; }
 .tv-match .skyline { left: -26%; right: -26%; }
@@ -86,21 +86,6 @@
 
 .winners { display: flex; justify-content: center; gap: 2vmin; }
 .winners .portrait { width: min(20vmin, 130px); }
-
-/* ---------------------------------------------------------------- the lobby matches */
-
-.tv-lobby { background: radial-gradient(ellipse 80% 70% at 50% 46%, #1c3633, var(--night) 60%, var(--night-deep)); isolation: isolate; }
-.lobby-scene { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 46vmin; background: center bottom / cover no-repeat; }
-.lobby-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 9vmin; background: radial-gradient(circle at 50% 50%, #f2d18a 0 20%, #46301d 22% 34%, transparent 36%) 0 50% / 14vmin 4vmin repeat-x, linear-gradient(#8a6240 0 12%, #6b4a2d 12% 84%, #3a2716 84%); box-shadow: 0 0 0 0.6vmin var(--night-deep); }
-.tv-lobby > .credit { align-self: end; justify-self: center; padding: 0.4em 1em; color: var(--cream); background: rgba(10, 21, 20, 0.86); border-radius: 0.8vmin; }
-.tv-lobby .team { --gap-ink: var(--ink); --gap-w: 0.5vmin; }
-.tv-lobby .seat { justify-content: flex-start; min-height: 9.6vmin; gap: 1.4vmin; }
-.tv-lobby .seat .portrait { width: 8.4vmin; flex: none; }
-.tv-lobby .seat b { white-space: normal; overflow-wrap: anywhere; line-height: 1.05; }
-.tv-lobby .seat .btn { margin-left: auto; flex: none; padding: 0 0.6em; font-size: clamp(12px, 1.7vmin, 24px); }
-.seat.is-empty .portrait { filter: grayscale(1) brightness(0.5); }
-.tv-lobby header .sound { width: 40vmin; gap: 1.6vmin; }
-.tv-lobby header .switch { min-height: 7vmin; font-size: clamp(11px, 1.8vmin, 26px); }
 
 /* A TV page opened on something tall: gardeners in rows, the table between them. */
 @media (orientation: portrait) {

@@ -42,13 +42,19 @@ function SeatRow({ info, client, lobby }: { info: SeatInfo; client: PartyClient;
   return (
     <li className={cx('seat', `is-${kind}`, !online && kind === 'player' && 'is-away')}>
       <Portrait seat={seat} />
-      <b>{kind === 'empty' ? 'Empty seat' : name}</b>
+      <b>{kind === 'empty' ? 'Empty' : name}</b>
       {kind === 'player' && !online && <em>reconnecting…</em>}
       {lobby && kind !== 'player' && (
         <button className="btn small" aria-label={kind === 'empty' ? 'Add bot' : `Remove ${name}`} onClick={() => client.say({ t: 'bot', seat, on: kind === 'empty' })}>{kind === 'empty' ? 'Add bot' : 'Remove'}</button>
       )}
     </li>
   );
+}
+
+/** Browsers keep a page silent until someone clicks it. */
+function SoundHint() {
+  useSyncExternalStore(audio.subscribe, audio.snapshot);
+  return !audio.ready && !audio.prefs.muted ? <p className="toast sound-hint">Click anywhere to turn the sound on</p> : null;
 }
 
 function LobbyScreen({ room, client, addresses }: { room: RoomInfo; client: PartyClient; addresses: string[] }) {
@@ -90,12 +96,12 @@ function LobbyScreen({ room, client, addresses }: { room: RoomInfo; client: Part
             </Lino>
           ))}
         </div>
-        <p className="standing">{room.standing.length > 0 ? `Choosing a seat: ${room.standing.join(', ')}` : '\u00a0'}</p>
+        {room.standing.length > 0 && <p className="standing">{`Choosing a seat: ${room.standing.join(', ')}`}</p>}
         <button className="btn primary go" disabled={missing > 0} onClick={() => client.say({ t: 'start' })}>
           {missing > 0 ? `Waiting for ${missing} more` : 'Start the match'}
         </button>
       </section>
-      <p className="credit">{CREDIT}</p>
+      <footer><p className="credit">{CREDIT}</p><SoundHint /></footer>
     </main>
   );
 }
@@ -278,7 +284,7 @@ export function Tv({ client, stage, onExit }: { client: PartyClient; stage: Part
       {room.phase === 'lobby' || !stage.live ? <LobbyScreen room={room} client={client} addresses={addresses} />
         : <MatchScreen room={room} snap={snap} stage={stage} client={client} addresses={addresses} />}
       {status === 'offline' && <p className="toast">Lost the party server. Trying again…</p>}
-      {!audio.ready && !audio.prefs.muted && <p className="toast sound-hint">Click anywhere to turn the sound on</p>}
+      {room.phase !== 'lobby' && stage.live && <SoundHint />}
     </>
   );
 }

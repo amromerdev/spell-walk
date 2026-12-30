@@ -39,7 +39,7 @@
 /* The front board of the table. */
 .apron {
   position: absolute; left: 0.2%; right: 0.2%; top: calc(100% - var(--front)); height: calc(var(--front) * 0.62); min-height: 7px; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, #f2d18a 0 20%, #46301d 22% 34%, transparent 36%) 1.2cqw 50% / 6.5cqw 1.6cqw repeat-x, linear-gradient(#8a6240 0 16%, #6b4a2d 16% 80%, #3a2716 80%);
+  background: radial-gradient(circle closest-side, #f2d18a 0 58%, #46301d 63% 92%, transparent 97%) 1.2cqw 45% / 6.5cqw 2cqw repeat-x, linear-gradient(#8a6240 0 16%, #6b4a2d 16% 80%, #3a2716 80%);
   box-shadow: 0 0 0 max(2px, 0.4cqh) var(--night-deep); border-radius: 2px 2px 7px 9px;
 }
 

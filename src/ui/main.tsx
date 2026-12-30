@@ -5,6 +5,7 @@ import './styles/app.css';
 import './styles/diorama.css';
 import './styles/party.css';
 import './styles/hud.css';
+import './styles/lobby.css';
 import './styles/tutorial.css';
 import { createRoot } from 'react-dom/client';
 import { audio } from '../audio/manager';

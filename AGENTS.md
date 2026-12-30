@@ -38,7 +38,7 @@ A browser lane card battler: one player against a bot, or a party with a TV and 
 | `src/ui/table/prints.ts` | The ground, plants and skyline, drawn as SVG |
 | `src/game/ready.ts` | Which creatures could walk or Spark, read from the open board only |
 | `src/ui/tutorial/` | The walkthrough. `pages.ts` has the words and scripted demos, `DemoStage.ts` the sandbox they run in |
-| `src/ui/styles/diorama.css`, `hud.css` | The board and its pieces; the TV's frame, medallions and switches |
+| `src/ui/styles/diorama.css`, `hud.css`, `lobby.css` | The board and its pieces; the TV match frame; the TV lobby, sized in `--u` so it fits any window shape |
 | `src/ui/styles/app.css` | The lino-print look. `src/ui/lino.ts` cuts the rough edges, `textures.ts` makes the ink textures |
 | `art/` | Creature art slots, picked up by file name |
 | `docs/art-style.md` | Art and interface direction, and the prompt template |

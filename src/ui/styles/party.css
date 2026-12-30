@@ -65,35 +65,9 @@
 .tv { position: relative; height: 100dvh; padding: 2vmin; background: var(--tx-gouge-board), var(--night); overflow: hidden; overflow: clip; }
 .tv .btn { font-size: clamp(14px, 1.9vmin, 26px); min-height: max(40px, 4.6vmin); }
 
-.tv-lobby { display: grid; grid-template: auto 1fr auto / minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.5vmin 3vmin; padding: 3vmin; }
-.tv-lobby header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
-.tv-lobby h1 { font: 400 8.5vmin/1 var(--display); color: var(--lantern); }
-.tv-lobby > .credit { grid-column: 1 / -1; font-size: clamp(11px, 1.5vmin, 18px); color: var(--cream-dim); }
-.join-card { display: grid; place-items: center; min-height: 0; }
-.tv .join-card .poster { width: 100%; animation: none; }
-.join-card .center { font-size: 3vmin; font-weight: 700; }
-.join-row { display: flex; gap: 3vmin; align-items: center; }
-.join-row > div { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7vmin; min-width: 0; }
-.join-row .qr { width: 34vmin; }
 .qr { display: block; flex: none; border-radius: 6px; }
-.code-label { font: 700 2.3vmin/1 var(--text); text-transform: uppercase; letter-spacing: 0.09em; opacity: 0.75; }
 .code { font: 400 13.5vmin/1 var(--display); letter-spacing: 0.05em; }
-.address { font: 700 2.8vmin/1.2 var(--text); user-select: text; -webkit-user-select: text; }
-.join-row .link { padding: 0; font-size: 1.9vmin; text-align: left; }
-.tables { display: flex; flex-direction: column; gap: 1.8vmin; justify-content: center; min-height: 0; }
-.modes { display: flex; gap: 1.5vmin; }
-.modes .btn { flex: 1; flex-direction: column; gap: 0.5vmin; min-height: 9vmin; font-size: 3.6vmin; }
-.mode-note { font: 700 1.9vmin/1 var(--text); }
-.teams { display: flex; gap: 1.5vmin; }
-.team { flex: 1; min-width: 0; }
-.tv .team h2 { font-size: 3.6vmin; }
-.team ul { list-style: none; display: flex; flex-direction: column; gap: 1vmin; }
-.seat { display: flex; align-items: center; justify-content: space-between; gap: 1vmin; min-height: 6vmin; font-size: 2.7vmin; }
 .seat b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat em { font-size: 0.75em; color: #ff97a3; }
-.seat.is-empty b { font-weight: 500; color: var(--cream-dim); }
-.standing { font-size: 2.3vmin; color: #a9bdb2; }
-.tv .go { min-height: 10vmin; font-size: 4vmin; }
 
 .tv .stage-card { --sw: min(26vw, 52vh * 0.72); }
 .tv .stage-tag { font-size: 3.4vmin; }
@@ -107,9 +81,4 @@
 .tv .poster .btn.primary { min-height: 9vmin; min-width: 42vmin; font-size: 3.6vmin; }
 .tv .poster .choices { align-self: center; }
 .tv .poster .choices .btn { min-height: 6vmin; padding: 0 1.2em; font-size: 2.4vmin; }
-@media (orientation: portrait) {
-  .tv-lobby { height: auto; min-height: 100dvh; grid-template: auto auto auto auto / minmax(0, 1fr); }
-}
-.tv-lobby header { gap: 2vmin; }
-.tv-lobby header .learn { margin-left: auto; }
 .phone-lobby .learn { flex: none; }
