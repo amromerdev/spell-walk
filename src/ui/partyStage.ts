@@ -11,6 +11,9 @@ import { NOTHING, Stage, type PartyLabels, type Snapshot } from './stage';
 
 type Step = Extract<ServerMessage, { t: 'step' }>;
 
+/** Enough for a long 2v2 match from first turn to last. */
+const LOG_LINES = 600;
+
 const BLANK: BoardView = {
   turn: 0, active: 0, winner: null, nextUid: 1, nextKey: 1,
   sides: [0, 1].map(() => ({
@@ -71,8 +74,7 @@ export class PartyStage extends Stage {
       const level = JSON.stringify(comparable(this.snapshot.view)) === JSON.stringify(comparable(step.view));
       if (!level) console.error('Spell Walk: this screen fell out of step with the server and was reset.');
       const view = level ? this.snapshot.view : step.view;
-      const log = [...this.snapshot.log, ...step.cues.map((c) => this.describe(c)).filter((l) => l !== null)].slice(-60);
-      this.set({ view, log, party: this.labels(view) });
+      this.set({ view, party: this.labels(view) });
     }
     clock.setHurry(1);
     this.playing = false;
@@ -108,6 +110,9 @@ export class PartyStage extends Stage {
     return {
       ...base,
       commit: (cue) => {
+        // The almanac is written as things happen, so the TV's ticker keeps time with the board.
+        const line = this.describe(cue);
+        if (line) this.snapshot = { ...this.snapshot, log: [...this.snapshot.log, line].slice(-LOG_LINES) };
         base.commit(cue);
         // Say whose turn it is as it changes, not once everything has played.
         if (cue.type === 'TURN_STARTED' || cue.type === 'GAME_OVER') this.set({ party: this.labels(this.snapshot.view) }, true);

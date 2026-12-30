@@ -41,6 +41,15 @@ Placeholder icons come from [game-icons.net](https://game-icons.net), licensed u
 | `ui-spell.svg` | magic-swirl | lorc |
 | `ui-sound.svg` | speaker | delapouite |
 | `ui-mute.svg` | speaker-off | delapouite |
+| `ui-music.svg` | double-quaver | lorc |
+| `ui-effects.svg` | sound-waves | skoll |
+| `ui-speed.svg` | fast-forward-button | delapouite |
+| `ui-lobby.svg` | exit-door | delapouite |
+| `ui-almanac.svg` | open-book | lorc |
+
+The board pieces in `public/standees/` are cut from the creature and building icons above, by the same authors and under the same licence. Changes: outlines traced and thickened, holes filled, by `scripts/cut-standees.py`.
+
+The ground, plants, skyline and gardener portraits are original, drawn by `src/ui/table/prints.ts` and `src/ui/components/Portrait.tsx`.
 
 ## Fonts
 

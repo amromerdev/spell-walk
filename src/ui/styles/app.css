@@ -1,7 +1,5 @@
 /* Spell Walk: a lino print read by lantern light. See docs/art-style.md. */
 
-@property --ly { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
-
 :root {
   /* The seven inks, plus rosehip for harm. */
   --night: #10201f;
@@ -67,10 +65,8 @@ img { display: block; }
 }
 .col-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
 .col-side { width: clamp(236px, 27vw, 350px); flex: none; display: flex; flex-direction: column; gap: var(--gap); }
-.bar { flex: none; height: clamp(30px, 5.4vh, 46px); }
-.field { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; gap: var(--gap); }
-.row { flex: 1; min-height: 0; display: flex; gap: var(--gap); }
-.path { flex: none; height: clamp(22px, 4.2vh, 36px); }
+.bar { position: relative; z-index: 2; flex: none; height: clamp(30px, 5.4vh, 46px); }
+.field { flex: 1; min-height: 0; position: relative; container-type: size; }
 .hand { flex: none; height: clamp(104px, 24vh, 210px); }
 .context { flex: none; min-height: 36%; }
 .log { flex: 1; min-height: 0; }
@@ -87,7 +83,6 @@ img { display: block; }
   .controls { order: 6; }
   .log { display: none; }
   .bar { height: clamp(30px, 4.6dvh, 42px); }
-  .path { height: clamp(22px, 3.2dvh, 32px); }
 }
 
 /* ---------------------------------------------------------------- bars */
@@ -96,6 +91,8 @@ img { display: block; }
   display: flex; align-items: center; gap: clamp(8px, 2.4vw, 22px); padding: 0 4px;
   font: 700 clamp(12px, 1.9vmin + 4px, 17px)/1 var(--text); color: #a9bdb2; white-space: nowrap;
 }
+.bar > * { flex: none; }
+.bar > .who { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; }
 .who { font: 400 clamp(15px, 2.4vmin + 5px, 23px)/1 var(--display); color: var(--cream-dim); transition: color 0.3s; }
 .bar.is-active .who { color: var(--lantern); }
 .health {
@@ -104,7 +101,7 @@ img { display: block; }
   border-radius: 10px 14px 9px 13px / 12px 9px 13px 10px; box-shadow: 2px 3px 0 var(--night-deep);
 }
 .health .glyph { font-size: 0.85em; color: var(--rosehip-deep); }
-.spacer { flex: 1; }
+.bar > .spacer { flex: 1; }
 .stat { display: flex; align-items: center; gap: 0.4em; }
 .stat b { color: var(--cream); font: 400 1.08em/1 var(--display); }
 .stat-label { text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.78em; }
@@ -121,146 +118,6 @@ img { display: block; }
 .minis { display: flex; padding-left: 0.5em; }
 .mini { display: block; width: 1.05em; height: 1.5em; margin-left: -0.5em; }
 .mini > span { display: block; width: 100%; height: 100%; }
-
-/* ---------------------------------------------------------------- lanes */
-
-.lane {
-  position: relative; flex: 1; min-width: 0; container-type: size; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; touch-action: none; outline: none;
-}
-.lane.is-lifted { z-index: 30; }
-.plot { position: absolute; inset: 0; --gap-ink: color-mix(in srgb, var(--cream) 62%, var(--ink-deep)); transition: transform 0.15s; }
-.plot-ink { background: var(--tx-speck-cream), var(--tx-gouge-cream), var(--ink-deep); }
-.lane.is-selected .plot { --gap-ink: #fff; --gap-w: 3px; }
-.lane.is-target .plot { --gap-ink: var(--lantern); --gap-w: 4px; animation: glow 1.1s ease-in-out infinite; }
-.lane.is-target .plot-ink { background: var(--tx-speck-cream), var(--tx-gouge-cream), color-mix(in srgb, var(--ink-deep) 78%, var(--lantern)); }
-@keyframes glow { 50% { --gap-ink: #fff3c4; filter: brightness(1.12); } }
-
-.terrain-tag {
-  position: absolute; top: max(4px, 3cqh); left: max(5px, 5cqw); display: flex; align-items: center; gap: 0.28em;
-  font: 700 clamp(9.5px, 7.6cqw, 14px)/1 var(--text); color: var(--ink); letter-spacing: 0.02em;
-}
-.terrain-tag .glyph { font-size: 1.25em; }
-.terrain-ghost { position: absolute; left: 50%; top: 55%; translate: -50% -50%; font-size: min(54cqw, 42cqh); color: var(--ink); opacity: 0.13; }
-.lane.has-creature .terrain-ghost { opacity: 0.05; }
-
-.bld {
-  position: absolute; z-index: 3; left: max(4px, 4cqw); bottom: max(4px, 3cqh); display: flex; align-items: center; gap: 0.3em;
-  max-width: 92cqw; padding: 0.22em 0.5em 0.22em 0.3em; font: 700 clamp(9.5px, 7cqw, 13px)/1 var(--text);
-  color: var(--cream); background: var(--night); border-radius: 6px 10px 7px 11px; box-shadow: 0 0 0 1.5px var(--cream-dim), 2px 2px 0 1.5px var(--night-deep);
-  pointer-events: none;
-}
-.bld .glyph { font-size: 1.5em; color: var(--lantern); }
-.bld b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@container (max-width: 128px) { .bld b { display: none; } }
-/* With a creature in the way, the icon alone, so it never covers the creature's name. Tap for the details. */
-.lane.has-creature .bld b { display: none; }
-/* A short plot, as on a phone held sideways: keep the token and its numbers, drop the labels. */
-@container (max-height: 132px) {
-  .bld b, .terrain-tag b, .token-name { display: none; }
-  .token { --w: min(60cqw, 62cqh); margin-top: -4cqh; }
-  .terrain-ghost { display: none; }
-}
-
-.mark {
-  position: absolute; z-index: 4; left: 50%; top: 52%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 0.2em;
-  padding: 0.45em 0.6em 0.4em; font: 400 clamp(10.5px, 10cqw, 16px)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--night); background: var(--lantern); border-radius: 9px 13px 8px 12px / 11px 8px 12px 9px;
-  box-shadow: 0 0 0 2px var(--night), 2px 3px 0 2px rgba(6, 13, 13, 0.55); pointer-events: none;
-}
-.mark .glyph { font-size: 1.7em; }
-.lane.has-creature .mark { top: max(15px, 13cqh); flex-direction: row; padding: 0.25em 0.5em; }
-.lane.has-creature .mark .glyph { font-size: 1.1em; }
-
-/* ---------------------------------------------------------------- creature tokens */
-
-.token { position: relative; z-index: 2; --w: min(72cqw, 52cqh); width: var(--w); margin-top: 3cqh; pointer-events: none; }
-.token-body { position: relative; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(2px 3px 0 rgba(6, 13, 13, 0.6)); }
-.stamp { width: var(--w); height: var(--w); --gap-w: max(2px, calc(var(--w) * 0.035)); }
-.stamp-ink {
-  display: grid; place-items: center; color: var(--night); background: var(--tx-speck-cream), var(--tx-gouge-night), var(--ink);
-  /* One lantern, low on the left: a warm edge there, shadow on the far side. */
-  box-shadow: inset calc(var(--w) * 0.05) calc(var(--w) * -0.05) 0 rgba(255, 228, 150, 0.6), inset calc(var(--w) * -0.045) calc(var(--w) * 0.045) 0 rgba(16, 32, 31, 0.3);
-}
-.stamp-ink .glyph { font-size: calc(var(--w) * 0.64); }
-.stamp-ink img, .card-art-ink img { width: 100%; height: 100%; object-fit: cover; }
-.token-body.is-hit .stamp-ink { background: var(--cream); color: var(--rosehip-deep); }
-
-.badge {
-  position: absolute; top: calc(var(--w) * 0.72); height: calc(var(--w) * 0.34); min-width: calc(var(--w) * 0.44); padding: 0 calc(var(--w) * 0.06);
-  display: flex; align-items: center; justify-content: center; gap: 0.06em; font: 400 calc(var(--w) * 0.26)/1 var(--display); color: var(--night);
-  box-shadow: 0 0 0 max(1.5px, calc(var(--w) * 0.024)) var(--night);
-}
-.badge .glyph { font-size: 0.74em; }
-.badge.atk { left: calc(var(--w) * -0.12); background: var(--lantern); border-radius: 38% 52% 42% 50% / 50% 44% 56% 46%; }
-.badge.atk.is-up { background: #fff3c0; }
-.badge.hp { right: calc(var(--w) * -0.12); background: var(--cream); border-radius: 52% 38% 50% 42% / 44% 52% 46% 56%; }
-.badge.hp .glyph { color: var(--rosehip-deep); }
-.badge.hp.is-hurt { color: var(--rosehip-deep); }
-.home {
-  position: absolute; top: -34%; left: -14%; display: grid; place-items: center; width: 0.78em; height: 0.78em; border-radius: 50%;
-  background: var(--night); color: var(--lantern); box-shadow: 0 0 0 1px var(--lantern);
-}
-.home .glyph { font-size: 0.56em; }
-.token-name {
-  margin-top: calc(var(--w) * 0.11); max-width: 96cqw; font: 700 clamp(10px, calc(var(--w) * 0.155), 16px)/1.04 var(--text);
-  text-align: center; text-wrap: balance; color: var(--cream); text-shadow: 0 1px 0 var(--night-deep), 0 0 4px var(--night-deep);
-}
-
-/* Cannot attack yet: the token sits in shadow, with a sleep badge. */
-.zz {
-  position: absolute; top: calc(var(--w) * -0.13); right: calc(var(--w) * -0.16); display: flex; align-items: center; gap: 0.2em;
-  height: calc(var(--w) * 0.34); min-width: calc(var(--w) * 0.34); padding: 0 calc(var(--w) * 0.06); border-radius: 99px;
-  font: 700 clamp(9px, calc(var(--w) * 0.13), 13px)/1 var(--text); color: var(--night); background: var(--pond); box-shadow: 0 0 0 2px var(--night);
-}
-.zz .glyph { font-size: calc(var(--w) * 0.24); animation: doze 2.6s ease-in-out infinite; }
-.zz em { font-style: normal; text-transform: uppercase; letter-spacing: 0.05em; }
-@container (max-width: 150px) { .zz em { display: none; } .zz { padding: 0; justify-content: center; } }
-.zz.spent { background: #8d8566; }
-.zz.spent .glyph { animation: none; }
-@keyframes doze { 50% { transform: translateY(-9%) rotate(-8deg); } }
-.token.is-waiting .stamp { --gap-ink: color-mix(in srgb, var(--cream) 42%, var(--night)); }
-.token.is-waiting .stamp-ink {
-  color: color-mix(in srgb, var(--ink) 62%, var(--night)); background: var(--tx-gouge-cream), color-mix(in srgb, var(--ink-deep) 80%, var(--night));
-  box-shadow: inset calc(var(--w) * 0.04) calc(var(--w) * -0.04) 0 rgba(255, 228, 150, 0.18);
-}
-.token.is-waiting .badge.atk, .token.is-spent .badge.atk { background: #8d8566; }
-.token.is-waiting .badge.atk::after, .token.is-spent .badge.atk::after {
-  content: ''; position: absolute; left: 8%; right: 8%; top: 48%; height: max(2px, 8%); background: var(--night); rotate: -14deg; border-radius: 2px;
-}
-.token.is-waiting .token-name { color: #b7c6bd; }
-
-/* ---------------------------------------------------------------- the path and the lantern */
-
-.path { position: relative; display: flex; align-items: center; gap: var(--gap); }
-.path::before {
-  content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px;
-  background: repeating-linear-gradient(90deg, rgba(246, 238, 218, 0.3) 0 9px, transparent 9px 17px);
-}
-.path-col { position: relative; z-index: 1; flex: 1; display: flex; justify-content: center; gap: 0.5em; }
-.intent {
-  padding: 0.16em 0.5em 0.12em; font: 400 clamp(11px, 1.6vmin + 5px, 17px)/1 var(--display); color: var(--night); background: var(--lantern);
-  border-radius: 7px 10px 6px 9px; box-shadow: 0 0 0 2px var(--night-deep); white-space: nowrap;
-}
-.intent.is-later { color: #93a69c; background: var(--night-deep); box-shadow: 0 0 0 1.5px #55706a; }
-.lantern {
-  position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center;
-  font-size: clamp(22px, 5.4vmin, 42px); color: var(--lantern); filter: drop-shadow(0 0 9px rgba(255, 212, 94, 0.85));
-  animation: flicker 3.2s ease-in-out infinite;
-}
-@keyframes flicker { 0%, 100% { opacity: 1; } 42% { opacity: 0.86; } 47% { opacity: 0.97; } 61% { opacity: 0.9; } }
-
-.light {
-  position: absolute; inset: -6px; z-index: 5; pointer-events: none; transition: --ly 0.7s ease;
-  background:
-    radial-gradient(ellipse 60% 48% at 50% var(--ly), rgba(255, 212, 94, 0.2), rgba(255, 212, 94, 0.06) 52%, transparent 74%),
-    radial-gradient(ellipse 88% 78% at 50% var(--ly), transparent 42%, rgba(6, 13, 13, 0.56) 100%);
-}
-.field.lit-mine { --ly: 60%; }
-.field.lit-rival { --ly: 40%; }
-.hurt { position: absolute; inset: -6px; z-index: 6; pointer-events: none; opacity: 0; }
-.hurt.mine { background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(238, 119, 133, 0.6), transparent 70%); }
-.hurt.rival { background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(238, 119, 133, 0.6), transparent 70%); }
 
 /* ---------------------------------------------------------------- cards */
 
@@ -339,13 +196,14 @@ img { display: block; }
 
 .btn {
   appearance: none; border: 0; min-height: 46px; padding: 0 0.8em; cursor: pointer; touch-action: manipulation;
-  font: 400 clamp(13px, 1.6vmin + 7px, 18px)/1 var(--display); letter-spacing: 0.02em; color: var(--cream); background: #2f5750;
-  border-radius: 10px 14px 9px 15px / 13px 9px 14px 10px; box-shadow: 0 0 0 2px var(--night-deep), 2px 3px 0 2px rgba(6, 13, 13, 0.6);
+  font: 400 clamp(13px, 1.6vmin + 7px, 18px)/1 var(--display); letter-spacing: 0.02em; color: var(--cream); --btn: #2f5750;
+  background: linear-gradient(color-mix(in srgb, var(--btn) 72%, #fff) 0 7%, var(--btn) 7% 87%, color-mix(in srgb, var(--btn) 62%, var(--night-deep)) 87%);
+  border-radius: 10px 14px 9px 15px / 13px 9px 14px 10px; box-shadow: 0 0 0 3px var(--night-deep), 2px 4px 0 3px rgba(6, 13, 13, 0.65);
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; white-space: nowrap;
 }
-.btn.primary { color: var(--night); background: var(--lantern); }
-.btn:active:not(:disabled) { translate: 1px 2px; box-shadow: 0 0 0 2px var(--night-deep); }
-.btn:disabled { cursor: default; color: #6f8880; background: #1b2d2b; box-shadow: 0 0 0 2px var(--night-deep); }
+.btn.primary { color: var(--night); --btn: var(--lantern); }
+.btn:active:not(:disabled) { translate: 1px 2px; box-shadow: 0 0 0 3px var(--night-deep); }
+.btn:disabled { cursor: default; color: #7f988f; --btn: #1b2d2b; box-shadow: 0 0 0 3px var(--night-deep); }
 .btn:disabled .pip { background: #24393a; color: #55706a; box-shadow: none; }
 .btn .pip { font-size: 0.8em; }
 .btn:focus-visible, .lane:focus-visible, .hand-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -362,8 +220,6 @@ img { display: block; }
   .context-actions .btn { min-height: 42px; padding: 0 0.3em; font-size: clamp(12px, 3.5vw, 16px); }
   .context-actions .btn.wide { grid-column: 1 / -1; order: -1; }
   .context-actions .btn:only-child { grid-column: 1 / -1; }
-  .path-col { gap: 0.25em; }
-  .intent { padding: 0.14em 0.36em 0.1em; font-size: clamp(10.5px, 2.9vw, 14px); }
   .context:has(.context-actions) .kind, .context:has(.context-actions) .note { display: none; }
 }
 

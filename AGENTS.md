@@ -33,8 +33,12 @@ A browser lane card battler: one player against a bot, or a party with a TV and 
 | `src/ui/fx/cues.ts` | Engine events to cues, and how each cue changes the view |
 | `src/ui/fx/play.ts` | The animation for each cue |
 | `src/ui/fx/clock.ts` | Timing: the 1x / 2x toggle and reduced motion |
-| `src/ui/components/` | React components: board, tokens, hand, panels |
+| `src/ui/components/` | React components. `Board.tsx` the tilted board, `Scene.tsx` its ground, `Standee.tsx` the cut-out pieces, `Portrait.tsx` the four gardeners, `Tv.tsx` the big screen, `Inspect.tsx` full cards up close |
+| `src/ui/table/geometry.ts` | Where the tilted table and everything on it lands on screen |
+| `src/ui/table/prints.ts` | The ground, plants and skyline, drawn as SVG |
+| `src/game/ready.ts` | Which creatures could walk or Spark, read from the open board only |
 | `src/ui/tutorial/` | The walkthrough. `pages.ts` has the words and scripted demos, `DemoStage.ts` the sandbox they run in |
+| `src/ui/styles/diorama.css`, `hud.css` | The board and its pieces; the TV's frame, medallions and switches |
 | `src/ui/styles/app.css` | The lino-print look. `src/ui/lino.ts` cuts the rough edges, `textures.ts` makes the ink textures |
 | `art/` | Creature art slots, picked up by file name |
 | `docs/art-style.md` | Art and interface direction, and the prompt template |
@@ -68,6 +72,9 @@ Animation rules:
 - Use `move()` for anything that travels or scales and `fade()` for opacity. `move()` is skipped under reduced motion, so the piece must end up in the right place without it.
 - Cue animations target `data-` attributes (`data-token`, `data-lane`, `data-card`, `data-deck` and so on). Keep them when changing markup.
 - Tokens and cards are stacked wrappers, one per job: fan position, drag offset, hover lift, cue animation. Do not put two animations on the same element.
+- Only the ground is tilted in 3D. Lanes and pieces are flat boxes placed over it by `geometry.ts`, so screen measurements stay true. Never put a piece inside `.plane`, and change the tilt only in `TILTS`.
+- On the board a card is a standee, never a card frame. Card frames are for the hand, dragging, the card being played, and `Inspect`.
+- The TV is `passive`: anything it shows must come from the open board, never from a hand.
 - A lane is the tap and drop target. Tokens inside it ignore the pointer, so targets never move with an animation.
 
 ## The tutorial

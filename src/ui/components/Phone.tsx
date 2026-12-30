@@ -6,6 +6,7 @@ import { teamLabel, type PartyStage } from '../partyStage';
 import { Field } from './Board';
 import { Hand } from './Hand';
 import { cx, Lino } from './Lino';
+import { Portrait } from './Portrait';
 import { Tutorial } from '../tutorial/Tutorial';
 import { Bar, Context, Controls, MenuPoster, Poster, StageCardView } from './Panels';
 
@@ -94,7 +95,7 @@ function Screens({ client, stage, onLeave, learning, learn }: PhoneProps & { lea
               return (
                 <button key={s.seat} className={cx('btn seat-pick', s.seat === you && 'primary')} disabled={!free && s.seat !== you}
                   aria-pressed={s.seat === you} onClick={() => client.say(s.seat === you ? { t: 'stand' } : { t: 'sit', seat: s.seat })}>
-                  {s.seat === you ? `${s.name} (you)` : s.kind === 'empty' ? 'Sit here' : s.kind === 'bot' ? `Replace ${s.name}` : s.name}
+                  <Portrait seat={s.seat} />{s.seat === you ? `${s.name} (you)` : s.kind === 'empty' ? 'Sit here' : s.kind === 'bot' ? `Replace ${s.name}` : s.name}
                 </button>
               );
             })}

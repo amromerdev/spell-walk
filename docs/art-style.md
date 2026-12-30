@@ -67,6 +67,22 @@ The screen is one print, not a set of app panels. The same rules as the creature
 | Numbers | Attack on lantern yellow, bottom left. Health on cream with a rosehip heart, bottom right. Always in the heavy slab face |
 | Small icons | Flat single-colour glyphs from game-icons.net for terrain, costs and stats, so nothing blurs at phone size. They stay even after creature art arrives |
 
+### The table
+
+The board is a small stage: a wooden tray of printed earth, tilted away from you, at night.
+
+| Part | Rule |
+| --- | --- |
+| Tilt | Gentle. The far row is about four fifths the size of the near row, so its numbers still read |
+| Ground | One print per terrain, told apart by pattern as well as colour: ridges of earth, glazed tiles, looping canes, ripples and lily pads |
+| Creatures | Cut-outs on a stand: cream card edge, bright body, dark carving, name on the foot. Never a card frame |
+| Buildings | Smaller cut-outs, always compost brown, at the back left of the plot |
+| Planks | Brown wood with brass rivets, wherever one thing ends and another begins |
+| Tags | Drowsy in pond blue, Sparked in compost, damage taken in rosehip, tied on at the top right |
+| Signs | Walk in cream and Spark in lantern yellow, at the front of the plot, and only when that move is legal now |
+| Gardeners | Hats, shadow and two lantern-lit eyes. One portrait per seat. Marigold's frame is yellow, Foxglove's is pink |
+| Switches | Brass rim. Yellow and glowing means on |
+
 Two inks are added for the interface only:
 
 | Ink | Hex | Use |

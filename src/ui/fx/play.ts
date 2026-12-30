@@ -345,19 +345,28 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       const from = rectOf(tokenPart(uidAt(view, cue.player, cue.lane), 'stamp'));
       const to = rectOf(tokenPart(uidAt(view, foe, cue.lane), 'stamp'));
       const far = rectOf(lane(foe, cue.lane));
+      // The table narrows as it goes back, so a lunge leans sideways and changes size a little too.
       let reach = 40;
+      let slide = 0;
+      let grow = 1;
       let impact: Point | null = null;
       if (from && to) {
-        reach = Math.max(14, (dir < 0 ? from.top - to.bottom : to.top - from.bottom) + from.height * 0.22);
-        impact = { x: mid(to).x, y: dir < 0 ? to.bottom - to.height * 0.2 : to.top + to.height * 0.2 };
+        // Feet to feet is the distance between them. Stop just short, so both can still be seen.
+        const gap = Math.abs(to.bottom - from.bottom);
+        reach = Math.max(14, gap - Math.min(from.height, to.height) * 0.42);
+        slide = (mid(to).x - mid(from).x) * (reach / Math.max(gap, 1));
+        grow = 1 + (to.width / from.width - 1) * (reach / Math.max(gap, 1));
+        impact = { x: mid(to).x, y: mid(to).y + (dir < 0 ? to.height * 0.2 : -to.height * 0.1) };
       } else if (from && far) {
         reach = Math.abs(mid(far).y - mid(from).y) * 0.8;
-        impact = { x: mid(from).x, y: mid(from).y + dir * reach - (dir * from.height) / 2 };
+        slide = (mid(far).x - mid(from).x) * 0.8;
+        grow = 1 + (far.width / (rectOf(lane(cue.player, cue.lane))?.width ?? far.width) - 1) * 0.8;
+        impact = { x: mid(from).x + slide, y: mid(from).y + dir * reach };
       }
       // Anticipation, then the lunge.
       audio.play('lunge', clock.s(70));
       await move(attacker, { y: -dir * 11, scaleY: 0.9, scaleX: 1.06 }, 130, 'easeOut');
-      await move(attacker, { y: dir * reach, scaleY: 1.08, scaleX: 0.96 }, 95, 'easeIn');
+      await move(attacker, { x: slide, y: dir * reach, scaleY: 1.08 * grow, scaleX: 0.96 * grow }, 95, 'easeIn');
       // Impact: numbers change, everything holds still for a moment.
       ctx.commit(cue);
       audio.play(cue.face > 0 ? 'gardener' : 'impact');
@@ -372,7 +381,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       await new Promise((done) => setTimeout(done, clock.hitStop()));
       // Recoil.
       void move(defender, { y: [0, dir * 10, 0], rotate: [0, dir * 3, 0] }, 220);
-      await move(attacker, { y: 0, scaleY: 1, scaleX: 1 }, 240, BACK);
+      await move(attacker, { x: 0, y: 0, scaleY: 1, scaleX: 1 }, 240, BACK);
       await clock.wait(clock.reduced ? 320 : 70);
       break;
     }

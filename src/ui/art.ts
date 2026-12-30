@@ -10,3 +10,6 @@ const ART: Record<string, string> = Object.fromEntries(
 );
 
 export const artFor = (cardId: string): string | undefined => ART[cardId];
+
+/** A cut-out with a see-through background, for the piece that stands on the board. */
+export const standeeFor = (cardId: string): string | undefined => ART[`${cardId}-standee`];

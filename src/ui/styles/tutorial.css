@@ -27,11 +27,11 @@
 .mini-card { width: 1.25em; height: 1.75em; }
 
 .demo-box { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.2vmin, 14px); }
-.demo { flex: 1; min-height: 0; padding: clamp(5px, 1vmin, 12px); border-radius: 14px 18px 13px 17px; background: var(--night-deep); }
+.demo { position: relative; flex: 1; min-height: 0; padding: clamp(5px, 1vmin, 12px); border-radius: 14px 18px 13px 17px; background: var(--night-deep); }
 .demo-board { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); }
-.demo .field { overflow: visible; }
-.demo.is-mine-only :is(.row.rival, .path) { display: none; }
-.demo.is-mine-only .field { --ly: 60%; max-height: 46vh; }
+.demo { overflow: clip; }
+.demo .skyline { left: 0; right: 0; }
+.demo.is-mine-only .field { max-height: 46vh; }
 .demo .hand { height: clamp(92px, 32%, 260px); }
 .demo.is-full .hand { height: clamp(84px, 25%, 210px); }
 .demo.is-full.is-empty-handed .hand { height: 0; }
@@ -57,7 +57,6 @@
   .tutorial { gap: 6px; }
   .demo .hand { height: 84px; }
   .demo.is-full .hand { height: 72px; }
-  .demo .path { height: 18px; }
   /* The caption moves under the words, so the board gets the full height. */
   .caption { position: absolute; left: 0; bottom: 0; width: 32%; flex-direction: column; align-items: flex-start; gap: 6px; }
   .lesson { width: 34%; }
@@ -108,5 +107,3 @@
 [data-screen='tv'] .caption p { font-size: 3.4vmin; }
 [data-screen='tv'] .page-count { font-size: 2.6vmin; }
 [data-screen='tv'] .tutorial .bar { font-size: 2.4vmin; }
-[data-screen='tv'] .tutorial .token-name { font-size: calc(var(--w) * 0.18); }
-[data-screen='tv'] .tutorial .terrain-tag { font-size: clamp(12px, 8cqw, 28px); }

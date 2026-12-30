@@ -2,9 +2,11 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { audio } from '../../audio/manager';
 import { getCard, RULES, type Action, type PlayerId } from '../../engine';
 import { clock } from '../fx/clock';
+import { inspect } from '../inspect';
 import { isMyMove, type Snapshot, type SoloStage, type Stage } from '../stage';
 import { CardBack, CardFace, TERRAIN_NAME } from './CardFace';
 import { cx, Glyph, Lino } from './Lino';
+import { Portrait } from './Portrait';
 import { Tutorial, tutorialSeen } from '../tutorial/Tutorial';
 
 export function Bar({ player, snap }: { player: PlayerId; snap: Snapshot }) {
@@ -12,6 +14,7 @@ export function Bar({ player, snap }: { player: PlayerId; snap: Snapshot }) {
   const walks = Math.max(side.walks, RULES.walksPerTurn);
   return (
     <div className={cx('bar', player === 0 ? 'mine' : 'rival', snap.view.active === player && snap.view.turn > 0 && 'is-active')} data-bar={player}>
+      {snap.party && side.seat !== undefined && <Portrait seat={side.seat} className={`team-${side.seat % 2}`} />}
       <span className="who">{snap.party?.sides[player] ?? (player === 0 ? 'You' : 'Rival')}</span>
       <span className="health" data-health={player} aria-label={`${side.health} health`}>
         <Glyph id="ui-health" />{Math.max(0, side.health)}
@@ -114,6 +117,7 @@ export function Context({ snap, stage }: { snap: Snapshot; stage: Stage }) {
       <div className="context-text">
         <div className="context-head">
           <h2>{card.name}</h2>
+          <button className="look" onClick={() => inspect.show(lane ? [lane.creature?.cardId, lane.building].filter((x): x is string => !!x) : [id])}>See card</button>
           <span className="cost">Cost {card.cost}</span>
         </div>
         <p className="kind"><Glyph id={card.type === 'creature' ? `t-${card.terrain}` : `ui-${card.type}`} />{kind}</p>
@@ -132,11 +136,15 @@ export function Context({ snap, stage }: { snap: Snapshot; stage: Stage }) {
   );
 }
 
+export function LogLines({ log }: { log: string[] }) {
+  return <ol>{log.map((line, i) => <li key={i} className={cx(line.startsWith('—') && 'turn')}>{line}</li>)}</ol>;
+}
+
 export function Log({ snap }: { snap: Snapshot }) {
   return (
     <Lino seed={502} radius={12} className="panel log" ink="panel-ink">
       <h3>Almanac</h3>
-      <ol>{snap.log.slice(-40).map((line, i) => <li key={i} className={cx(line.startsWith('—') && 'turn')}>{line}</li>)}</ol>
+      <LogLines log={snap.log.slice(-40)} />
     </Lino>
   );
 }
@@ -183,15 +191,26 @@ export function MuteButton() {
   );
 }
 
+/** A chunky switch: a picture, a word, and a lamp that glows while it is on. */
+export function Switch({ icon, label, on, onClick, disabled = false, says, plain = false }: {
+  icon: string; label: string; on: boolean; onClick: () => void; disabled?: boolean; says?: string; plain?: boolean;
+}) {
+  return (
+    <button className={cx('switch', on && 'is-on')} disabled={disabled} aria-label={says} {...(plain ? {} : { 'aria-pressed': on })} onClick={onClick}>
+      <Glyph id={icon} /><span>{label}</span>
+    </button>
+  );
+}
+
 /** Effects, music and mute, each on its own. */
 export function SoundControls() {
   useSyncExternalStore(audio.subscribe, audio.snapshot);
   const { sfx, music, muted } = audio.prefs;
   return (
     <div className="sound" role="group" aria-label="Sound">
-      <button className={cx('btn small', (!sfx || muted) && 'is-off')} aria-pressed={sfx} disabled={muted} onClick={() => audio.set({ sfx: !sfx })}>Effects {sfx ? 'on' : 'off'}</button>
-      <button className={cx('btn small', (!music || muted) && 'is-off')} aria-pressed={music} disabled={muted} onClick={() => audio.set({ music: !music })}>Music {music ? 'on' : 'off'}</button>
-      <button className={cx('btn small', muted && 'is-off')} aria-pressed={muted} onClick={() => audio.set({ muted: !muted })}><Glyph id={muted ? 'ui-mute' : 'ui-sound'} />{muted ? 'Unmute' : 'Mute'}</button>
+      <Switch icon="ui-effects" label="Effects" on={sfx && !muted} disabled={muted} onClick={() => audio.set({ sfx: !sfx })} />
+      <Switch icon="ui-music" label="Music" on={music && !muted} disabled={muted} onClick={() => audio.set({ music: !music })} />
+      <Switch icon={muted ? 'ui-mute' : 'ui-sound'} label={muted ? 'Muted' : 'Sound'} on={!muted} says={muted ? 'Sound is off. Turn it on' : 'Sound is on. Mute'} onClick={() => audio.set({ muted: !muted })} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { PartyClient, savedSeat } from '../party/client';
 import { cleanCode, CODE_LENGTH } from '../party/lobby-code';
 import type { ErrorReason } from '../party/protocol';
 import { Field } from './components/Board';
+import { Inspect } from './components/Inspect';
 import { Hand } from './components/Hand';
 import { Bar, Context, Controls, Log, Overlays, StageCardView } from './components/Panels';
 import { JoinForm, Phone } from './components/Phone';
@@ -97,6 +98,7 @@ export function App({ solo, expose }: { solo: SoloStage; expose: (stage: Stage) 
       {route === 'solo' && <Solo stage={solo} go={go} />}
       {route === 'tv' && <TvRoute go={go} expose={expose} />}
       {route === 'join' && <JoinRoute go={go} expose={expose} />}
+      <Inspect />
       <div className="fx" data-fx />
     </MotionConfig>
   );

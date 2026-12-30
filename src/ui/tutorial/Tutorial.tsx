@@ -141,7 +141,7 @@ function Demo({ scene }: { scene: Scene }) {
       <div className={cx('demo', !show.rivalRow && 'is-mine-only', show.rivalRow && 'is-full', snap.view.sides[0].hand.length === 0 && 'is-empty-handed')} data-phase={phase} onPointerDown={watching && turn ? () => stage.offer() : undefined}>
         <div className="demo-board" inert={phase !== 'try'}>
           {show.rivalBar && <Bar player={1} snap={snap} />}
-          <Field snap={snap} stage={stage}><StageCardView snap={snap} /></Field>
+          <Field snap={snap} stage={stage} tilt={show.rivalRow ? 'hand' : 'half'}><StageCardView snap={snap} /></Field>
           {show.myBar && <Bar player={0} snap={snap} />}
           {show.hand && <Hand snap={snap} stage={stage} />}
           {show.rummage && (
