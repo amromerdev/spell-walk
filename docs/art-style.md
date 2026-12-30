@@ -49,4 +49,31 @@ One each of round, tall and fine-boned, to stress the style before making more.
 
 **Pass if** all three look printed by the same hand, and each can be named from its silhouette.
 
-Save each image with its exact prompt beside it: `art/turnip-brute.png` and `art/turnip-brute.prompt.txt`.
+Save each image with its exact prompt beside it: `art/turnip-brute.png` and `art/turnip-brute.prompt.txt`. The game picks the picture up by its file name; see `art/README.md`.
+
+## On the board
+
+The screen is one print, not a set of app panels. The same rules as the creature art apply to every plot, card, token and button.
+
+| Part | Rule |
+| --- | --- |
+| Edges | Hand-cut: edges wander by a pixel or two and corners are faceted. No perfect rectangles or circles |
+| Paper gap | Printed shapes do not touch. A sliver of cream paper separates each plot, token and card from what is behind it |
+| Ink texture | Short gouge marks in every printed area, and a light speckle where the ink did not take |
+| Shadows | Hard, offset and flat, like a second block printed slightly out of line. No blur |
+| Lantern | One lantern sits on the path between the gardens. Its glow falls off towards the edges and leans to the side whose turn it is |
+| Lit and unlit | Bright ink means ready. A creature that cannot attack yet drops into shadow and carries a pond-blue drowsy badge, and its attack number is struck through |
+| Glowing edge | A lantern-yellow paper gap means "you can act here". Plots that accept the selected card or creature also show the verb: Plant, Build, Walk, Cast, Spark |
+| Numbers | Attack on lantern yellow, bottom left. Health on cream with a rosehip heart, bottom right. Always in the heavy slab face |
+| Small icons | Flat single-colour glyphs from game-icons.net for terrain, costs and stats, so nothing blurs at phone size. They stay even after creature art arrives |
+
+Two inks are added for the interface only:
+
+| Ink | Hex | Use |
+| --- | --- | --- |
+| Rosehip | `#EE7785` | Harm: damage numbers, hearts, the flash when a gardener is hit |
+| Dim cream | `#7D8D82` | Labels and anything that is not the player's to act on |
+
+**Type:** Alfa Slab One for names, numbers and buttons. Zilla Slab for everything else.
+
+**Motion:** quick and physical. Creatures drop onto their plot and squash; attackers pull back, lunge, and everything holds for a beat on impact. Nothing loops except the lantern's flicker and a drowsy badge's nod. All of it halves at 2x and stops for people who ask their device for reduced motion.

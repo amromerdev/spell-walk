@@ -1,6 +1,6 @@
 # Spell Walk: guide for coding agents
 
-A browser lane card battler: one player against a bot. TypeScript, Vite, Phaser 4, Vitest.
+A browser lane card battler: one player against a bot. TypeScript, Vite, React 19, Motion, Vitest.
 
 ## Commands
 
@@ -15,33 +15,57 @@ A browser lane card battler: one player against a bot. TypeScript, Vite, Phaser 
 | --- | --- |
 | `docs/rules.md` | The rules in plain English. The source of truth |
 | `src/data/cards.json` | Every card |
-| `src/engine/rules.ts` | Every tunable number that is not on a card |
-| `src/engine/engine.ts` | Setup, legal moves, applying moves, combat, effects |
+| `src/engine/` | Rules: setup, legal moves, applying moves, combat, effects. `rules.ts` has every tunable number |
 | `src/bot/` | Random bot, gardener bot, match runner |
-| `src/game/BoardScene.ts` | Drawing, taps, animation |
-| `src/game/options.ts` | Turns legal moves into what a tap can do |
-| `src/game/layout.ts` | Laptop and phone positions |
-| `docs/art-style.md` | Art direction and prompt template |
+| `src/game/match.ts` | One match against the bot; holds the real engine state and the log |
+| `src/game/options.ts` | Turns legal moves into what a tap or drop can do |
+| `src/ui/stage.ts` | Runs the match for the screen: input, the cue queue, the rival's turns |
+| `src/ui/fx/cues.ts` | Engine events to cues, and how each cue changes the view |
+| `src/ui/fx/play.ts` | The animation for each cue |
+| `src/ui/fx/clock.ts` | Timing: the 1x / 2x toggle and reduced motion |
+| `src/ui/components/` | React components: board, tokens, hand, panels |
+| `src/ui/styles/app.css` | The lino-print look. `src/ui/lino.ts` cuts the rough edges, `textures.ts` makes the ink textures |
+| `art/` | Creature art slots, picked up by file name |
+| `docs/art-style.md` | Art and interface direction, and the prompt template |
 
 ## Rules that must hold
 
-1. `src/engine` never imports from `src/game` or `src/bot`, and never uses Phaser, the DOM, timers or `Math.random`.
+1. `src/engine` never imports from `src/game`, `src/bot` or `src/ui`, and never uses the DOM, timers or `Math.random`.
 2. `applyAction(state, action)` is pure: it returns a new state and events, and never changes its input.
 3. All randomness goes through `rng.ts`, with its seed in the game state. Same seed and same moves means same match.
 4. `legalActions` is the only judge of what is allowed. The UI and bots ask it and never repeat the rules.
 5. State is plain data that survives `JSON.stringify`.
 6. Bots must not use hidden information: the order of either deck, or the cards in the rival's hand.
-7. Animation waits use real time (`wait()` in `BoardScene`), not Phaser's clock, which slows when frames drop.
+
+## How the screen stays in step
+
+The screen never draws the engine state directly. It draws a `BoardView` that trails behind while animations play.
+
+1. A move goes to the engine, which answers at once with the new state and its events.
+2. `toCues` turns those into cues such as `CREATURE_PLANTED`, `CREATURE_WALKED`, `ATTACK_WAIT`, `COMBAT_STRIKE`, `CARD_RESOLVED`, `ACTION_SPENT` and `CARD_DRAWN`.
+3. The stage plays cues one at a time. Each handler in `play.ts` calls `ctx.commit(cue)` at the moment the change should appear, and awaits its animation.
+4. `applyCue` is the only code that changes a view. `tests/cues.test.ts` folds the cues of whole bot matches and checks the view equals the engine state after every move. Keep that test passing.
+
+To add an effect the screen should show: add or reuse an engine event, map it in `toCues`, change the view in `applyCue`, and animate it in `playCue`.
+
+Animation rules:
+
+- Every duration goes through `clock`. Use `clock.wait` for pauses; it runs on real time, so a slow frame rate cannot stall a match.
+- Use `move()` for anything that travels or scales and `fade()` for opacity. `move()` is skipped under reduced motion, so the piece must end up in the right place without it.
+- Cue animations target `data-` attributes (`data-token`, `data-lane`, `data-card`, `data-deck` and so on). Keep them when changing markup.
+- Tokens and cards are stacked wrappers, one per job: fan position, drag offset, hover lift, cue animation. Do not put two animations on the same element.
+- A lane is the tap and drop target. Tokens inside it ignore the pointer, so targets never move with an animation.
 
 ## Common changes
 
 - **New card using existing effects:** edit `cards.json` only. Then add an SVG at `public/icons/<id>.svg`, credit it in `CREDITS.md`, and update the card count test. `starterDeck()` takes two of every card, so stop it doing that before adding cards that should not be in the starter deck.
-- **New kind of effect:** add it to `Effect` in `types.ts`, handle it in `runEffects`, and test it.
-- **Rule change:** update `docs/rules.md`, the engine, the tests and the in-game help (`HELP` in `BoardScene.ts`) together, then run the simulation. First-player wins should stay between 47% and 53%.
+- **New kind of effect:** add it to `Effect` in `types.ts`, handle it in `runEffects`, test it, then follow "How the screen stays in step".
+- **Rule change:** update `docs/rules.md`, the engine, the tests and the in-game help (`HELP` in `Panels.tsx`) together, then run the simulation. First-player wins should stay between 47% and 53%.
+- **Creature art:** drop the file in `art/`. See `art/README.md`.
 
 ## Originality
 
-This is an original game. Names, characters, card text, art and sound must be our own. Take nothing from any show, film or other game, including fan remakes. Only add third-party code or assets with a licence that allows it, and record them in `CREDITS.md`.
+This is an original game. Names, characters, card text, art and sound must be our own. Take nothing from any show, film or other game, including fan remakes. Only add third-party code or assets with a licence that allows it, and record them in `CREDITS.md`. The game-icons.net credit must stay in the game's help screen while any of those icons is used.
 
 ## Do not do without being asked
 

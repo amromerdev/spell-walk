@@ -27,5 +27,31 @@ Placeholder icons come from [game-icons.net](https://game-icons.net), licensed u
 | `ui-attack.svg` | broadsword | lorc |
 | `ui-health.svg` | hearts | skoll |
 | `ui-drowsy.svg` | sleepy | lorc |
+| `t-compost.svg` | ground-sprout | lorc |
+| `t-glasshouse.svg` | greenhouse | delapouite |
+| `t-bramble.svg` | thorny-vine | lorc |
+| `t-pond.svg` | lily-pads | delapouite |
+| `ui-walk.svg` | footsteps | skoll |
+| `ui-lantern.svg` | lantern-flame | lorc |
+| `ui-flame.svg` | candle-flame | lorc |
+| `ui-spark.svg` | sparkles | delapouite |
+| `ui-plant.svg` | sprout | lorc |
+| `ui-aim.svg` | crosshair | delapouite |
+| `ui-building.svg` | hut | delapouite |
+| `ui-spell.svg` | magic-swirl | lorc |
 
-The game is drawn with [Phaser](https://phaser.io) (MIT).
+## Fonts
+
+Both are bundled with the game under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+| Font | Copyright |
+| --- | --- |
+| Alfa Slab One | The Alfa Slab One Project Authors (JM Solé) |
+| Zilla Slab | The Mozilla Foundation |
+
+## Code
+
+| Library | Licence |
+| --- | --- |
+| [React](https://react.dev) | MIT |
+| [Motion](https://motion.dev) | MIT |
