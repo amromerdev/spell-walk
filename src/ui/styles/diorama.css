@@ -164,7 +164,7 @@
   .token-name, .terrain-tag b, .bld b { display: none; }
   .token { --w: min(52cqw, 84cqh); bottom: 9cqh; }
   .lane.has-creature .terrain-tag { display: none; }
-  .chips { top: 4%; left: -8%; flex-direction: column; gap: 3px; }
+  .chips { top: -4%; left: 4%; gap: 3px; }
 }
 
 .mark {
@@ -186,9 +186,15 @@
   border-radius: 7px 10px 6px 9px; box-shadow: 0 0 0 max(1.5px, 0.4cqh) var(--night-deep); white-space: nowrap;
 }
 .intent.is-later { color: #b9cbc0; background: #22352f; }
-.lantern {
-  position: absolute; left: 50%; bottom: 8%; translate: -50% 0; display: grid; font-size: clamp(22px, min(13cqh, 10cqw), 150px); color: var(--lantern);
+.path > .lantern {
+  position: absolute; left: 50%; bottom: -4%; translate: -50% 0; display: grid; font-size: clamp(20px, min(8.6cqh, 10cqw), 110px); color: var(--lantern);
   filter: drop-shadow(0 0 1.6cqh rgba(255, 212, 94, 0.9)); animation: flicker 3.2s ease-in-out infinite;
+}
+/* A narrow board: two attack chips and the lantern have to share the path. */
+@container (max-width: 560px) {
+  .path-col { gap: 0.12em; }
+  .intent { padding: 0.16em 0.26em 0.12em; }
+  .path > .lantern { font-size: 7cqw; }
 }
 @keyframes flicker { 0%, 100% { opacity: 1; } 42% { opacity: 0.86; } 47% { opacity: 0.97; } 61% { opacity: 0.9; } }
 
