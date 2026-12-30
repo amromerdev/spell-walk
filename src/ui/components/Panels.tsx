@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
+import { audio } from '../../audio/manager';
 import { getCard, RULES, type Action, type PlayerId } from '../../engine';
 import { clock } from '../fx/clock';
-import type { Snapshot, Stage } from '../stage';
+import { isMyMove, type Snapshot, type SoloStage, type Stage } from '../stage';
 import { CardBack, CardFace, TERRAIN_NAME } from './CardFace';
 import { cx, Glyph, Lino } from './Lino';
 
@@ -10,7 +11,7 @@ export function Bar({ player, snap }: { player: PlayerId; snap: Snapshot }) {
   const walks = Math.max(side.walks, RULES.walksPerTurn);
   return (
     <div className={cx('bar', player === 0 ? 'mine' : 'rival', snap.view.active === player && snap.view.turn > 0 && 'is-active')} data-bar={player}>
-      <span className="who">{player === 0 ? 'You' : 'Rival'}</span>
+      <span className="who">{snap.party?.sides[player] ?? (player === 0 ? 'You' : 'Rival')}</span>
       <span className="health" data-health={player} aria-label={`${side.health} health`}>
         <Glyph id="ui-health" />{Math.max(0, side.health)}
       </span>
@@ -36,7 +37,7 @@ export function Bar({ player, snap }: { player: PlayerId; snap: Snapshot }) {
         </>
       ) : (
         <span className="stat" aria-label={`${side.hand.length} cards in hand`}>
-          <span className="stat-label">Hand</span>
+          <span className="stat-label">{snap.party && snap.view.seats?.length === 4 ? snap.party.names[side.seat ?? 0] : 'Hand'}</span>
           <span className="minis" data-hand="1">
             {side.hand.map((card) => (
               <i className="mini" key={card.key} data-card={card.key}><span data-flight><CardBack seed={card.key} /></span></i>
@@ -55,15 +56,15 @@ export function Bar({ player, snap }: { player: PlayerId; snap: Snapshot }) {
 
 /** What is selected, what it does, and the buttons for it. */
 export function Context({ snap, stage }: { snap: Snapshot; stage: Stage }) {
-  const { view, selection: sel, options, busy } = snap;
-  const mine = view.active === 0 && !busy && view.winner === null;
+  const { view, selection: sel, options, party } = snap;
+  const mine = isMyMove(snap);
   const lane = sel?.kind === 'lane' ? view.sides[sel.player].lanes[sel.lane] : null;
   const id = sel?.kind === 'hand' ? view.sides[0].hand[sel.index]?.id : lane?.creature?.cardId ?? lane?.building ?? undefined;
 
   if (!sel || !id) {
     const over = view.winner !== null;
-    const title = over ? 'Match over' : view.turn === 0 ? 'Dealing…' : view.active === 0 ? 'Your turn' : 'Rival\'s turn';
-    const hint = over || view.turn === 0 ? '' : view.active === 0
+    const title = party ? party.status : over ? 'Match over' : view.turn === 0 ? 'Dealing…' : view.active === 0 ? 'Your turn' : 'Rival\'s turn';
+    const hint = over || view.turn === 0 ? '' : party && !party.myTurn ? 'Tap a card to read it and plan ahead.' : view.active === 0
       ? 'Drag a card onto a glowing plot, or tap it and then the plot. Tap a creature to walk or Spark.'
       : 'The rival is thinking…';
     return (
@@ -141,16 +142,18 @@ export function Log({ snap }: { snap: Snapshot }) {
 
 export function Controls({ snap, stage }: { snap: Snapshot; stage: Stage }) {
   const speed = useSyncExternalStore(clock.subscribe, () => clock.speed);
-  const { view, busy } = snap;
-  const mine = view.active === 0 && !busy && view.winner === null;
+  useSyncExternalStore(audio.subscribe, audio.snapshot);
+  const { view } = snap;
+  const mine = isMyMove(snap);
   const canRummage = mine && view.sides[0].actions >= RULES.rummageCost && view.sides[0].deck > 0;
   return (
     <div className="controls">
-      <button className="btn primary end" disabled={!mine} onClick={() => stage.perform({ type: 'endTurn' })}>End turn · attack</button>
+      <button className="btn primary end" disabled={!mine} onClick={() => stage.perform({ type: 'endTurn' })}>End turn<span className="roomy"> · attack</span></button>
       <button className="btn rummage" disabled={!canRummage} onClick={() => stage.perform({ type: 'rummage' })} title="Spend 1 action to draw a card">
-        Rummage <i className="pip"><Glyph id="ui-flame" /></i>
+        Rummage <i className="pip roomy"><Glyph id="ui-flame" /></i>
       </button>
       <button className="btn small" aria-label={`Animation speed ${speed}x. Tap to change`} onClick={() => clock.setSpeed(speed === 1 ? 2 : 1)}>{speed}×</button>
+      <MuteButton />
       <button className="btn small" aria-label="How to play" onClick={() => stage.openHelp()}>?</button>
     </div>
   );
@@ -161,7 +164,9 @@ export function StageCardView({ snap }: { snap: Snapshot }) {
   if (!snap.stageCard) return null;
   return (
     <div className="stage-card" data-stage-card>
-      {snap.stageCard.owner === 1 && <span className="stage-tag">Rival plays</span>}
+      {(snap.party || snap.stageCard.owner === 1) && (
+        <span className="stage-tag">{snap.party ? snap.party.names[snap.stageCard.seat ?? 0] : 'Rival'} plays</span>
+      )}
       <CardFace id={snap.stageCard.cardId} big />
     </div>
   );
@@ -176,30 +181,74 @@ const HELP = [
   'Drag a card or creature where you want it, or tap it and then tap the glowing plot.',
 ];
 
-export function Overlays({ snap, stage }: { snap: Snapshot; stage: Stage }) {
+export const CREDIT = 'Placeholder icons by Lorc, Delapouite, Skoll and Caro Asercion, from game-icons.net, CC BY 3.0. Full credits in CREDITS.md.';
+
+export function MuteButton() {
+  const { muted } = audio.prefs;
+  return (
+    <button className={cx('btn small', muted && 'is-off')} aria-pressed={!muted} aria-label={muted ? 'Sound is off. Tap to turn it on' : 'Sound is on. Tap to mute'}
+      onClick={() => audio.set({ muted: !muted })}><Glyph id={muted ? 'ui-mute' : 'ui-sound'} /></button>
+  );
+}
+
+/** Effects, music and mute, each on its own. */
+export function SoundControls() {
+  useSyncExternalStore(audio.subscribe, audio.snapshot);
+  const { sfx, music, muted } = audio.prefs;
+  return (
+    <div className="sound" role="group" aria-label="Sound">
+      <button className={cx('btn small', (!sfx || muted) && 'is-off')} aria-pressed={sfx} disabled={muted} onClick={() => audio.set({ sfx: !sfx })}>Effects {sfx ? 'on' : 'off'}</button>
+      <button className={cx('btn small', (!music || muted) && 'is-off')} aria-pressed={music} disabled={muted} onClick={() => audio.set({ music: !music })}>Music {music ? 'on' : 'off'}</button>
+      <button className={cx('btn small', muted && 'is-off')} aria-pressed={muted} onClick={() => audio.set({ muted: !muted })}><Glyph id={muted ? 'ui-mute' : 'ui-sound'} />{muted ? 'Unmute' : 'Mute'}</button>
+    </div>
+  );
+}
+
+export function Poster({ children, seed = 602, className }: { children: ReactNode; seed?: number; className?: string }) {
+  return (
+    <div className="overlay">
+      <Lino seed={seed} radius={16} cuts={7} className={cx('poster', className)} ink="poster-ink">{children}</Lino>
+    </div>
+  );
+}
+
+/** How to play, for a phone in a party. */
+export function HelpPoster({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
+  return (
+    <Poster>
+      <h1>How to play</h1>
+      <ul>{HELP.map((line) => <li key={line}>{line}</li>)}</ul>
+      <SoundControls />
+      {children}
+      <p className="credit">{CREDIT}</p>
+      <button className="btn primary" onClick={onClose}>Back to the game</button>
+    </Poster>
+  );
+}
+
+export function Overlays({ snap, stage, go }: { snap: Snapshot; stage: SoloStage; go: (route: 'tv' | 'join') => void }) {
   const { winner, turn } = snap.view;
   if (winner !== null && !snap.busy) {
     return (
-      <div className="overlay">
-        <Lino seed={601} radius={16} cuts={7} className="poster" ink="poster-ink">
-          <h1>{winner === 0 ? 'You win!' : winner === 1 ? 'The rival wins' : 'A draw'}</h1>
-          <p className="center">The match took {turn} turns.</p>
-          <button className="btn primary" onClick={() => stage.newMatch()}>Play again</button>
-        </Lino>
-      </div>
+      <Poster seed={601}>
+        <h1>{winner === 0 ? 'You win!' : winner === 1 ? 'The rival wins' : 'A draw'}</h1>
+        <p className="center">The match took {turn} turns.</p>
+        <button className="btn primary" onClick={() => stage.newMatch()}>Play again</button>
+      </Poster>
     );
   }
   if (!snap.help) return null;
   return (
-    <div className="overlay">
-      <Lino seed={602} radius={16} cuts={7} className="poster" ink="poster-ink">
-        <h1>Spell Walk</h1>
-        <ul>{HELP.map((line) => <li key={line}>{line}</li>)}</ul>
-        <p className="credit">
-          Placeholder icons by Lorc, Delapouite, Skoll and Caro Asercion, from game-icons.net, CC BY 3.0. Full credits in CREDITS.md.
-        </p>
-        <button className="btn primary" onClick={() => stage.closeHelp()}>Play</button>
-      </Lino>
-    </div>
+    <Poster>
+      <h1>Spell Walk</h1>
+      <ul>{HELP.map((line) => <li key={line}>{line}</li>)}</ul>
+      <button className="btn primary" onClick={() => stage.closeHelp()}>Play</button>
+      <div className="choices">
+        <button className="btn" onClick={() => go('tv')}>Host a party</button>
+        <button className="btn" onClick={() => go('join')}>Join a party</button>
+      </div>
+      <SoundControls />
+      <p className="credit">{CREDIT}</p>
+    </Poster>
   );
 }

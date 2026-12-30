@@ -15,6 +15,16 @@ export interface SideView {
   deck: number;
   hand: HandCard[];
   lanes: Lane[];
+  /** Party games: whose hand and deck these are. */
+  seat?: number;
+  /** Party games: show whichever teammate is playing, instead of staying on one seat. */
+  follow?: boolean;
+}
+
+/** Party games: how many cards each seat holds, which everyone may know. */
+export interface SeatCount {
+  hand: number;
+  deck: number;
 }
 
 /**
@@ -28,6 +38,9 @@ export interface BoardView {
   nextUid: number;
   nextKey: number;
   sides: [SideView, SideView];
+  /** Party games only. `seat` is whose turn it is. */
+  seat?: number;
+  seats?: SeatCount[];
 }
 
 const cloneLanes = (lanes: Lane[]): Lane[] => lanes.map((l) => ({ ...l, creature: l.creature && { ...l.creature } }));
@@ -39,7 +52,7 @@ export function openingView(state: GameState): BoardView {
   const side = (p: PlayerId): SideView => {
     const s = state.players[p];
     return {
-      health: RULES.maxHealth, actions: 0, actionsMax: 0, walks: 0,
+      health: state.maxHealth ?? RULES.maxHealth, actions: 0, actionsMax: 0, walks: 0,
       deck: s.deck.length + s.hand.length, hand: [], lanes: cloneLanes(s.lanes),
     };
   };
@@ -62,10 +75,10 @@ export function viewOf(state: GameState, nextKey = 1): BoardView {
 /** The parts of a view that must match the engine, in a form that can be compared. */
 export function comparable(view: BoardView): unknown {
   return {
-    turn: view.turn, active: view.active, winner: view.winner,
+    turn: view.turn, active: view.active, winner: view.winner, seat: view.seat, seats: view.seats,
     sides: view.sides.map((s) => ({
       health: s.health, actions: s.actions, walks: s.walks, deck: s.deck,
-      hand: s.hand.map((c) => c.id), lanes: s.lanes,
+      hand: s.hand.map((c) => c.id), lanes: s.lanes, seat: s.seat, follow: s.follow,
     })),
   };
 }

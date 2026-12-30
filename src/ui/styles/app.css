@@ -31,6 +31,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
+html { overflow: hidden; }
 body {
   background: var(--night-deep);
   color: var(--cream);
@@ -152,6 +153,8 @@ img { display: block; }
 .bld .glyph { font-size: 1.5em; color: var(--lantern); }
 .bld b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 128px) { .bld b { display: none; } }
+/* With a creature in the way, the icon alone, so it never covers the creature's name. Tap for the details. */
+.lane.has-creature .bld b { display: none; }
 /* A short plot, as on a phone held sideways: keep the token and its numbers, drop the labels. */
 @container (max-height: 132px) {
   .bld b, .terrain-tag b, .token-name { display: none; }

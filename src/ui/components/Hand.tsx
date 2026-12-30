@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { getCard } from '../../engine';
 import type { HandCard as HandCardView } from '../fx/view';
-import type { Snapshot, Stage } from '../stage';
+import { isMyMove, type Snapshot, type Stage } from '../stage';
 import { useDragTap } from '../useDragTap';
 import { CardFace } from './CardFace';
 import { cx } from './Lino';
@@ -62,7 +62,7 @@ export function Hand({ snap, stage }: { snap: Snapshot; stage: Stage }) {
   const w = Math.min(h * 0.72, box.w / 3.6);
   const stride = n > 1 ? Math.min(w * 1.05, (box.w - w - 10) / (n - 1)) : 0;
   const turn = Math.min(4, 20 / Math.max(n, 1));
-  const mine = snap.view.active === 0 && !snap.busy;
+  const mine = isMyMove(snap);
 
   return (
     <div className="hand" ref={ref} data-hand="0">

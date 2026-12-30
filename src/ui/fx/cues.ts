@@ -9,7 +9,12 @@ import { turnActions, type BoardView } from './view';
  * the screen should show it. Each cue changes the view a little (applyCue) and
  * has one animation (play.ts). They are played strictly one after another.
  */
-export type Cue =
+export type Cue = CueBody & {
+  /** Party games: the seat whose turn or cards this is about. */
+  seat?: number;
+};
+
+export type CueBody =
   | { type: 'TURN_STARTED'; player: PlayerId; turn: number }
   | { type: 'ACTION_SPENT'; player: PlayerId; amount: number }
   | { type: 'WALK_SPENT'; player: PlayerId }
@@ -20,6 +25,8 @@ export type Cue =
   | { type: 'CARD_RESOLVED'; player: PlayerId; cardId: string; hand: number; kind: 'creature' | 'building' | 'spell'; lane?: number }
   | { type: 'CREATURE_PLANTED'; player: PlayerId; lane: number; cardId: string }
   | { type: 'BUILDING_RAISED'; player: PlayerId; lane: number; cardId: string }
+  /** A building does its work at the start of a turn. What it does follows as further cues. */
+  | { type: 'BUILDING_WORKED'; player: PlayerId; lane: number; cardId: string }
   /** The creature cannot attack yet. `fresh` means it was only just planted. */
   | { type: 'ATTACK_WAIT'; player: PlayerId; lane: number; fresh: boolean }
   | { type: 'CREATURE_WALKED'; player: PlayerId; from: number; to: number; shoved: boolean }
@@ -38,8 +45,14 @@ export type Cue =
  * Turns one engine step into cues. `pre` and `action` are null for the opening deal.
  * Actions and walks have no events of their own, so they are read off the state.
  */
-export function toCues(pre: GameState | null, action: Action | null, post: GameState, events: GameEvent[]): Cue[] {
+export function toCues(
+  pre: GameState | null, action: Action | null, post: GameState, events: GameEvent[],
+  /** Party games: the seat each event belongs to, in the same order as `events`. */
+  seats?: number[],
+): Cue[] {
   const cues: Cue[] = [];
+  /** Between a turn starting and its first draw, effects come from buildings. */
+  let dawn: { player: PlayerId; lane: number } | null = null;
   const actor = pre?.active ?? post.active;
   const mid = action !== null && action.type !== 'endTurn' && pre !== null;
 
@@ -51,8 +64,21 @@ export function toCues(pre: GameState | null, action: Action | null, post: GameS
 
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
+    const from = cues.length;
+    const seat = seats?.[i];
+    if (dawn) {
+      const works = buildingBehind(post, dawn, e);
+      if (works) {
+        dawn.lane = works.lane;
+        cues.push({ type: 'BUILDING_WORKED', player: dawn.player, ...works });
+      }
+      if (e.type === 'cardDrawn' || e.type === 'cardBurned' || e.type === 'playerDamaged') dawn = null;
+    }
     switch (e.type) {
-      case 'turnStarted': cues.push({ type: 'TURN_STARTED', player: e.player, turn: e.turn }); break;
+      case 'turnStarted':
+        dawn = { player: e.player, lane: -1 };
+        cues.push({ type: 'TURN_STARTED', player: e.player, turn: e.turn });
+        break;
       case 'cardDrawn': cues.push({ type: 'CARD_DRAWN', player: e.player, cardId: e.cardId }); break;
       case 'cardBurned': cues.push({ type: 'CARD_BURNED', player: e.player, cardId: e.cardId }); break;
       case 'cardPlayed': {
@@ -92,6 +118,7 @@ export function toCues(pre: GameState | null, action: Action | null, post: GameS
       case 'playerHealed': cues.push({ type: 'GARDENER_HEALED', player: e.player, amount: e.amount }); break;
       case 'gameOver': cues.push({ type: 'GAME_OVER', winner: e.winner }); break;
     }
+    if (seat !== undefined) for (const cue of cues.slice(from)) cue.seat = seat;
   }
 
   if (mid) {
@@ -105,13 +132,37 @@ export function toCues(pre: GameState | null, action: Action | null, post: GameS
   return cues;
 }
 
+/** The building that caused an event at the start of a turn, if one did. */
+function buildingBehind(state: GameState, dawn: { player: PlayerId; lane: number }, e: GameEvent): { lane: number; cardId: string } | null {
+  if (e.type !== 'creatureHealed' && e.type !== 'creatureDamaged' && e.type !== 'playerHealed') return null;
+  const { lanes } = state.players[dawn.player];
+  // Buildings work from left to right, and each one here has a single effect.
+  const lane = 'lane' in e ? e.lane : lanes.findIndex((l, i) => {
+    const card = l.building ? getCard(l.building) : null;
+    return i > dawn.lane && card?.effects.some((x) => x.op === 'healPlayer');
+  });
+  const cardId = lanes[lane]?.building;
+  return cardId ? { lane, cardId } : null;
+}
+
 /** Moves the view forward by one cue. Pure: returns a new view. */
 export function applyCue(previous: BoardView, cue: Cue): BoardView {
   const view = structuredClone(previous);
   const side = 'player' in cue ? view.sides[cue.player] : view.sides[0];
   const creature = 'lane' in cue && cue.lane !== undefined ? side.lanes[cue.lane]!.creature : null;
+  // In a party game a side may be showing a different teammate's cards from the one this cue is about.
+  const count = cue.seat === undefined ? undefined : view.seats?.[cue.seat];
+  const shown = count === undefined || side.seat === cue.seat;
   switch (cue.type) {
     case 'TURN_STARTED': {
+      if (cue.seat !== undefined && count) {
+        view.seat = cue.seat;
+        if (side.follow && !shown) {
+          side.seat = cue.seat;
+          side.deck = count.deck;
+          side.hand = Array.from({ length: count.hand }, () => ({ key: view.nextKey++, id: '' }));
+        }
+      }
       // The gardener who just finished has their creatures wake up.
       for (const lane of view.sides[other(cue.player)].lanes) {
         if (lane.creature) Object.assign(lane.creature, { drowsy: false, sparked: false, boost: 0 });
@@ -125,14 +176,24 @@ export function applyCue(previous: BoardView, cue: Cue): BoardView {
     case 'ACTION_SPENT': side.actions -= cue.amount; break;
     case 'WALK_SPENT': side.walks -= 1; break;
     case 'WALK_GAINED': side.walks += cue.amount; break;
-    case 'CARD_DRAWN': side.deck -= 1; side.hand.push({ key: view.nextKey++, id: cue.cardId }); break;
-    case 'CARD_BURNED': side.deck -= 1; break;
-    case 'CARD_RESOLVED': side.hand.splice(cue.hand, 1); break;
+    case 'CARD_DRAWN':
+      if (count) { count.deck -= 1; count.hand += 1; }
+      if (shown) { side.deck -= 1; side.hand.push({ key: view.nextKey++, id: cue.cardId }); }
+      break;
+    case 'CARD_BURNED':
+      if (count) count.deck -= 1;
+      if (shown) side.deck -= 1;
+      break;
+    case 'CARD_RESOLVED':
+      if (count) count.hand -= 1;
+      if (shown) side.hand.splice(cue.hand, 1);
+      break;
     case 'CREATURE_PLANTED':
       side.lanes[cue.lane]!.creature =
         { uid: view.nextUid++, cardId: cue.cardId, damage: 0, boost: 0, drowsy: true, sparked: false };
       break;
     case 'BUILDING_RAISED': side.lanes[cue.lane]!.building = cue.cardId; break;
+    case 'BUILDING_WORKED': break;
     case 'ATTACK_WAIT': if (creature) creature.drowsy = true; break;
     case 'CREATURE_WALKED': {
       const a = side.lanes[cue.from]!;

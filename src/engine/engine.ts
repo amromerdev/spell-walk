@@ -15,22 +15,25 @@ export interface GameOptions {
   seed: number;
   decks?: [string[], string[]];
   first?: PlayerId;
+  /** Starting and maximum health, for modes other than 1v1. */
+  maxHealth?: number;
 }
 
-export function createGame({ seed, decks, first = 0 }: GameOptions): Result {
+export function createGame({ seed, decks, first = 0, maxHealth }: GameOptions): Result {
   let rng = seed | 0;
   const makePlayer = (id: PlayerId): PlayerState => {
     const deck = shuffle(decks?.[id] ?? starterDeck(), rng);
     const terrain = shuffle(TERRAINS, deck.seed);
     rng = terrain.seed;
     return {
-      health: RULES.maxHealth, actions: 0, walks: 0, fatigue: 1,
+      health: maxHealth ?? RULES.maxHealth, actions: 0, walks: 0, fatigue: 1,
       deck: deck.items, hand: [], discard: [],
       lanes: terrain.items.map((t) => ({ terrain: t, creature: null, building: null })),
     };
   };
   const players: [PlayerState, PlayerState] = [makePlayer(0), makePlayer(1)];
   const state: GameState = { rng, turn: 0, active: first, nextUid: 1, winner: null, players };
+  if (maxHealth !== undefined) state.maxHealth = maxHealth;
   const events: GameEvent[] = [];
   draw(state, events, first, RULES.openingHand);
   draw(state, events, other(first), RULES.openingHand + RULES.secondPlayerBonus);
@@ -296,7 +299,7 @@ function damagePlayer(
 
 function healPlayer(state: GameState, events: GameEvent[], player: PlayerId, amount: number): void {
   const p = state.players[player];
-  const healed = Math.min(amount, RULES.maxHealth - p.health);
+  const healed = Math.min(amount, (state.maxHealth ?? RULES.maxHealth) - p.health);
   if (healed <= 0) return;
   p.health += healed;
   events.push({ type: 'playerHealed', player, amount: healed });

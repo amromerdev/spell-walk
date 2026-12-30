@@ -1,0 +1,155 @@
+/* Party screens: the TV, read from a sofa, and the phone, held in a hand. */
+
+.btn.is-off { color: #93a69c; background: #1b2d2b; }
+.btn .glyph { font-size: 1.25em; }
+.sound { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.sound .btn, .poster .sound .btn { min-width: 0; min-height: 42px; font-size: 14px; flex: 1 1 auto; }
+.choices { display: flex; gap: 10px; }
+.poster .choices .btn { flex: 1; min-width: 0; min-height: 50px; font-size: 1em; }
+.poster code { font-weight: 700; user-select: text; -webkit-user-select: text; }
+.link { appearance: none; border: 0; background: none; padding: 10px; min-height: 44px; font: 700 15px/1.2 var(--text); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.toast {
+  position: fixed; z-index: 80; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; padding: 0.5em 1em; white-space: nowrap;
+  font: 400 clamp(15px, 2vmin + 6px, 26px)/1.1 var(--display); color: var(--night); background: var(--cream); border-radius: 10px 14px 9px 13px; box-shadow: 0 0 0 3px var(--night), 3px 4px 0 3px rgba(6, 13, 13, 0.6); pointer-events: none;
+}
+.toast.sound-hint { background: var(--lantern); }
+
+.controls { grid-template-columns: 1fr 48px 48px 48px; }
+/* A narrow side panel, as on a phone held sideways. */
+@media (orientation: landscape) and (max-width: 1040px) {
+  .controls { grid-template-columns: repeat(3, 1fr); }
+  .controls .rummage { grid-column: 1 / -1; }
+  .controls .btn { min-width: 0; min-height: 42px; }
+}
+@media (orientation: portrait) {
+  .controls { grid-template-columns: 1.25fr 1fr 42px 42px 42px; gap: 6px; }
+  .controls .btn { min-width: 0; padding: 0 0.2em; font-size: clamp(12px, 3.7vw, 17px); }
+  .controls .roomy { display: none; }
+}
+
+.team-0 { --ink: var(--lantern); }
+.team-1 { --ink: var(--bramble); }
+
+/* ---------------------------------------------------------------- join and phone lobby */
+
+.join-form { display: flex; flex-direction: column; gap: 14px; }
+.join-form label { display: flex; flex-direction: column; gap: 5px; font-weight: 700; }
+.join-form input {
+  font: 700 22px/1 var(--text); padding: 13px; color: var(--night); background: #fffaf0; border: 2px solid var(--night); border-radius: 9px 13px 8px 12px; width: 100%;
+  user-select: text; -webkit-user-select: text;
+}
+.join-form .code-input { font: 400 34px/1 var(--display); letter-spacing: 0.16em; text-align: center; text-transform: uppercase; }
+.join-form .code-input::placeholder { font: 500 20px/1.7 var(--text); letter-spacing: 0; text-transform: none; color: #6b7d74; }
+.form-error { color: var(--rosehip-deep); font-weight: 700; }
+.phone-lobby .form-error { color: #ff97a3; }
+
+.phone-lobby { height: 100dvh; overflow-y: auto; max-width: 520px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.phone-lobby header { display: flex; justify-content: space-between; align-items: center; }
+.phone-lobby h1 { font: 400 40px/1 var(--display); letter-spacing: 0.08em; color: var(--lantern); }
+.phone-lobby .lobby-status { font-size: 20px; }
+.phone-lobby .panel-ink { height: auto; gap: 10px; padding: 14px; }
+.seat-pick { min-height: 60px; font-size: 19px; }
+
+.turn-strip {
+  flex: none; padding: 5px 12px 4px; text-align: center; font: 400 clamp(16px, 4.6vw, 22px)/1.15 var(--display); color: #b9cbc0;
+  background: var(--night-lit); border-radius: 9px 13px 8px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.turn-strip.is-mine { color: var(--night); background: var(--lantern); }
+@media (orientation: portrait) {
+  .phone .context { height: clamp(100px, 15dvh, 140px); }
+  .phone .hand { height: clamp(108px, 18.5dvh, 190px); }
+}
+/* Held sideways there is no height to spare: the status is in the side panel and the turn glow. */
+@media (orientation: landscape) and (max-height: 520px) { .turn-strip { display: none; } }
+
+/* ---------------------------------------------------------------- TV */
+
+.tv { position: relative; height: 100dvh; padding: 2vmin; background: var(--tx-gouge-board), var(--night); overflow: hidden; }
+.tv .btn { font-size: clamp(14px, 1.9vmin, 26px); min-height: max(40px, 4.6vmin); }
+
+.tv-lobby { display: grid; grid-template: auto 1fr auto / 1.05fr 1fr; gap: 1.5vmin 3vmin; padding: 3vmin; }
+.tv-lobby header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.tv-lobby h1 { font: 400 8.5vmin/1 var(--display); color: var(--lantern); }
+.tv-lobby > .credit { grid-column: 1 / -1; font-size: clamp(11px, 1.5vmin, 18px); color: var(--cream-dim); }
+.join-card { display: grid; place-items: center; min-height: 0; }
+.tv .join-card .poster { width: 100%; animation: none; }
+.join-card .center { font-size: 3vmin; font-weight: 700; }
+.join-row { display: flex; gap: 3vmin; align-items: center; }
+.join-row > div { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7vmin; min-width: 0; }
+.join-row .qr { width: 34vmin; }
+.qr { display: block; flex: none; border-radius: 6px; }
+.code-label { font: 700 2.3vmin/1 var(--text); text-transform: uppercase; letter-spacing: 0.09em; opacity: 0.75; }
+.code { font: 400 13.5vmin/1 var(--display); letter-spacing: 0.05em; }
+.address { font: 700 2.8vmin/1.2 var(--text); user-select: text; -webkit-user-select: text; }
+.join-row .link { padding: 0; font-size: 1.9vmin; text-align: left; }
+.tables { display: flex; flex-direction: column; gap: 1.8vmin; justify-content: center; min-height: 0; }
+.modes { display: flex; gap: 1.5vmin; }
+.modes .btn { flex: 1; flex-direction: column; gap: 0.5vmin; min-height: 9vmin; font-size: 3.6vmin; }
+.mode-note { font: 700 1.9vmin/1 var(--text); }
+.teams { display: flex; gap: 1.5vmin; }
+.team { flex: 1; min-width: 0; }
+.tv .team h2 { font-size: 3.6vmin; }
+.team ul { list-style: none; display: flex; flex-direction: column; gap: 1vmin; }
+.seat { display: flex; align-items: center; justify-content: space-between; gap: 1vmin; min-height: 6vmin; font-size: 2.7vmin; }
+.seat b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat em { font-size: 0.75em; color: #ff97a3; }
+.seat.is-empty b { font-weight: 500; color: var(--cream-dim); }
+.standing { font-size: 2.3vmin; color: #a9bdb2; }
+.tv .go { min-height: 10vmin; font-size: 4vmin; }
+
+.tv-match { display: flex; gap: 1.6vmin; }
+.tv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.1vmin; --gap: 1vmin; }
+.tv-match aside { flex: none; width: 21vw; display: flex; flex-direction: column; gap: 1.3vmin; min-height: 0; }
+.tv .bar { height: 7.4vmin; gap: 2vmin; font-size: 2.5vmin; }
+.tv .who { font-size: 4vmin; }
+.tv .who:empty { display: none; }
+.tv .health { font-size: 5vmin; }
+.tv .path { height: 5.4vmin; }
+.tv .intent { font-size: 2.7vmin; }
+.tv .lantern { font-size: 5.6vmin; }
+.tv .lane { cursor: default; touch-action: auto; }
+.tv .terrain-tag { font-size: clamp(12px, 8.6cqw, 30px); }
+.tv .token-name { font-size: clamp(13px, calc(var(--w) * 0.18), 34px); }
+.tv .bld { font-size: clamp(12px, 7.6cqw, 28px); }
+.tv .zz { font-size: calc(var(--w) * 0.135); }
+.player { min-width: 0; flex: 0 1 auto; display: flex; align-items: center; gap: 0.7vmin; padding: 0.7vmin 1.3vmin; border-radius: 9px 13px 8px 12px; background: var(--night-lit); color: #b9cbc0; }
+.player.is-up { background: var(--lantern); color: var(--night); }
+.player.is-away .minis, .player.is-away .deck, .player.is-away .count { display: none; }
+.player .btn { flex: none; min-height: 5vmin; }
+.tv .stat { flex: none; }
+.player-name { max-width: 17vw; min-width: 3vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 2.9vmin/1.15 var(--display); }
+.player .count { font: 700 2.3vmin/1 var(--text); }
+.player .minis { font-size: 2vmin; }
+.player .deck { font-size: 1.8vmin; margin-left: 0.6vmin; }
+.tv .pip { font-size: 2.7vmin; }
+.now { flex: none; }
+.now .panel-ink { padding: 1.4vmin 1.8vmin; }
+.tv .now p { font-size: 2vmin; color: #a9bdb2; }
+.tv .now h2 { font-size: 4.2vmin; color: var(--lantern); overflow-wrap: anywhere; }
+.tv .log ol { font-size: 2.1vmin; }
+.tv .log h3 { font-size: 2vmin; }
+.rejoin { display: flex; align-items: center; gap: 1.4vmin; }
+.rejoin .qr { width: 13vmin; }
+.rejoin > span { display: flex; flex-direction: column; gap: 0.6vmin; }
+.rejoin .code { font-size: 5.6vmin; color: var(--lantern); }
+.rejoin .code-label { font-size: 1.8vmin; }
+.tv-match .sound, .tv-tools { display: flex; gap: 0.9vmin; }
+.tv-match .sound .btn, .tv-tools .btn { flex: 1 1 0; padding: 0 0.3em; font-size: clamp(11px, 1.65vmin, 24px); }
+.tv .stage-card { --sw: min(26vw, 52vh * 0.72); }
+.tv .stage-tag { font-size: 3.4vmin; }
+.tv .card.is-big .card-name { font-size: 10cqw; }
+.tv .card.is-big .card-text { font-size: 7.6cqw; }
+[data-screen='tv'] .floater { font-size: 6.5vmin; }
+[data-screen='tv'] .floater.word { font-size: 4vmin; }
+[data-screen='tv'] .banner { font-size: 9.5vmin; }
+[data-screen='tv'] .poster { width: min(100%, 90vmin); }
+[data-screen='tv'] .overlay .poster-ink { font-size: 2.9vmin; }
+.tv .poster .btn.primary { min-height: 9vmin; min-width: 42vmin; font-size: 3.6vmin; }
+.tv .poster .choices { align-self: center; }
+.tv .poster .choices .btn { min-height: 6vmin; padding: 0 1.2em; font-size: 2.4vmin; }
+@media (orientation: portrait) {
+  .tv-lobby { height: auto; min-height: 100dvh; grid-template: auto auto auto auto / 1fr; }
+  .tv-match { flex-direction: column; }
+  .tv-match aside { width: auto; }
+  .tv-match .log { display: none; }
+}

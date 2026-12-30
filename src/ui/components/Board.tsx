@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import type { ReactNode } from 'react';
 import { attackOf, getCard, getCreature, healthOf, type Lane, type PlayerId } from '../../engine';
 import { laneKey } from '../../game/options';
 import { artFor } from '../art';
@@ -37,7 +38,7 @@ function Token({ lane, x, y }: { lane: Lane; x: ReturnType<typeof useDragTap>['x
   );
 }
 
-function LaneCell({ player, index, snap, stage }: { player: PlayerId; index: number; snap: Snapshot; stage: Stage }) {
+function LaneCell({ player, index, snap, stage, passive }: { player: PlayerId; index: number; snap: Snapshot; stage: Stage; passive: boolean }) {
   const lane = snap.view.sides[player].lanes[index]!;
   const key = laneKey(player, index);
   const action = snap.options.lanes.get(key);
@@ -64,9 +65,9 @@ function LaneCell({ player, index, snap, stage }: { player: PlayerId; index: num
   return (
     <div
       className={cx('lane', `t-${lane.terrain}`, selected && 'is-selected', mark && 'is-target', lane.creature && 'has-creature', drag.dragging && 'is-lifted')}
-      data-lane={key} role="button" tabIndex={0}
-      aria-label={`${player === 0 ? 'Your' : 'Rival'} ${TERRAIN_NAME[lane.terrain]} lane, ${what}${mark ? `. ${mark.label} here` : ''}`}
-      {...drag.bind}
+      data-lane={key}
+      aria-label={`${snap.party ? `${snap.party.sides[player]},` : player === 0 ? 'Your' : 'Rival'} ${TERRAIN_NAME[lane.terrain]} lane, ${what}${mark ? `. ${mark.label} here` : ''}`}
+      {...(passive ? { role: 'img' } : { role: 'button', tabIndex: 0, ...drag.bind })}
     >
       <Lino seed={player * 40 + index * 7 + 3} radius={12} cuts={6} className="plot" ink="plot-ink">
         <span className="terrain-tag"><Glyph id={`t-${lane.terrain}`} /><b>{TERRAIN_NAME[lane.terrain]}</b></span>
@@ -101,13 +102,14 @@ function Path({ snap }: { snap: Snapshot }) {
   );
 }
 
-export function Field({ snap, stage, children }: { snap: Snapshot; stage: Stage; children?: React.ReactNode }) {
+/** `passive` is for the TV, which only shows the board. */
+export function Field({ snap, stage, children, passive = false }: { snap: Snapshot; stage: Stage; children?: ReactNode; passive?: boolean }) {
   const lit = snap.view.turn === 0 ? 'none' : snap.view.active === 0 ? 'mine' : 'rival';
   return (
     <section className={cx('field', `lit-${lit}`)} data-field>
       {([1, 0] as const).map((player) => (
         <div className={cx('row', player === 0 ? 'mine' : 'rival')} key={player}>
-          {[0, 1, 2, 3].map((i) => <LaneCell key={i} player={player} index={i} snap={snap} stage={stage} />)}
+          {[0, 1, 2, 3].map((i) => <LaneCell key={i} player={player} index={i} snap={snap} stage={stage} passive={passive} />)}
         </div>
       )).flatMap((row, i) => (i === 0 ? [row, <Path key="path" snap={snap} />] : [row]))}
       <div className="light" />

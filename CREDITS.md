@@ -39,6 +39,8 @@ Placeholder icons come from [game-icons.net](https://game-icons.net), licensed u
 | `ui-aim.svg` | crosshair | delapouite |
 | `ui-building.svg` | hut | delapouite |
 | `ui-spell.svg` | magic-swirl | lorc |
+| `ui-sound.svg` | speaker | delapouite |
+| `ui-mute.svg` | speaker-off | delapouite |
 
 ## Fonts
 
@@ -49,9 +51,15 @@ Both are bundled with the game under the [SIL Open Font License 1.1](https://ope
 | Alfa Slab One | The Alfa Slab One Project Authors (JM Solé) |
 | Zilla Slab | The Mozilla Foundation |
 
+## Sound and music
+
+Every sound effect and all of the music were made for Spell Walk. They are synthesised by the game's own code (`src/audio/`) as it runs, so no recordings or outside tracks are used and no sound licence applies. If you add a recorded sound, list its file, title, author, licence and source address here.
+
 ## Code
 
 | Library | Licence |
 | --- | --- |
 | [React](https://react.dev) | MIT |
 | [Motion](https://motion.dev) | MIT |
+| [ws](https://github.com/websockets/ws) | MIT |
+| [uqr](https://github.com/unjs/uqr) | MIT |

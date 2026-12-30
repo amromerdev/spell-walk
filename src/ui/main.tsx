@@ -2,14 +2,16 @@ import '@fontsource/alfa-slab-one/latin-400.css';
 import '@fontsource/zilla-slab/latin-500.css';
 import '@fontsource/zilla-slab/latin-700.css';
 import './styles/app.css';
+import './styles/party.css';
 import { createRoot } from 'react-dom/client';
+import { audio } from '../audio/manager';
 import { App } from './App';
-import { Stage } from './stage';
+import { SoloStage, type Stage } from './stage';
 import { installTextures } from './textures';
 
 installTextures();
-const stage = new Stage(Number(new URLSearchParams(location.search).get('seed')) || undefined);
-createRoot(document.getElementById('root')!).render(<App stage={stage} />);
-
+audio.listenForGesture();
+const solo = new SoloStage(Number(new URLSearchParams(location.search).get('seed')) || undefined);
 // For poking at a match from the browser console while developing.
-if (import.meta.env.DEV) Object.assign(window, { spellWalk: { stage } });
+const expose = (stage: Stage) => { if (import.meta.env.DEV) Object.assign(window, { spellWalk: { stage, audio } }); };
+createRoot(document.getElementById('root')!).render(<App solo={solo} expose={expose} />);

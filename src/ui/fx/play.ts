@@ -1,3 +1,5 @@
+import { audio } from '../../audio/manager';
+import { isSfx } from '../../audio/sfx';
 import { animate, type DOMKeyframesDefinition, type Easing } from 'motion/react';
 import { other, type PlayerId } from '../../engine';
 import { starClip } from '../lino';
@@ -10,7 +12,13 @@ export interface PlayContext {
   view(): BoardView;
   /** Applies the cue to the view and redraws at once, so the next line can measure the result. */
   commit(cue: Cue): void;
-  setStageCard(card: { cardId: string; owner: PlayerId } | null): void;
+  setStageCard(card: { cardId: string; owner: PlayerId; seat?: number } | null): void;
+  /** What to announce when this turn starts. */
+  turnTitle(cue: Extract<Cue, { type: 'TURN_STARTED' }>): string;
+  /** Is this card already known to the person watching, because they just played it? */
+  isMine(cue: Cue & { player: PlayerId }): boolean;
+  /** Which stinger to play when a match ends. */
+  won(winner: PlayerId | 'draw'): boolean;
 }
 
 type Point = { x: number; y: number };
@@ -127,13 +135,15 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
   switch (cue.type) {
     case 'TURN_STARTED': {
       ctx.commit(cue);
-      void banner(cue.player === 0 ? 'Your turn' : 'Rival\'s turn', cue.player === 0);
+      audio.play('turn');
+      void banner(ctx.turnTitle(cue), cue.player === 0);
       await clock.wait(560);
       break;
     }
 
     case 'ACTION_SPENT': {
       ctx.commit(cue);
+      audio.play('spend');
       void move(q(`[data-pips="${cue.player}"]`), { scale: [1, 1.3, 1] }, 260);
       break;
     }
@@ -142,6 +152,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
 
     case 'WALK_GAINED': {
       ctx.commit(cue);
+      audio.play('walkGained');
       const el = q(`[data-walks="${cue.player}"]`);
       const r = rectOf(el);
       void move(el, { scale: [1, 1.5, 1] }, 320);
@@ -153,8 +164,15 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
     case 'CARD_DRAWN': {
       const deckEl = q(`[data-deck="${cue.player}"]`);
       const deck = rectOf(deckEl);
+      const before = ctx.view().nextKey;
       ctx.commit(cue);
-      const key = ctx.view().sides[cue.player].hand.at(-1)?.key;
+      audio.play('draw');
+      // In a team game this may be a teammate's card, which this screen only counts.
+      const key = ctx.view().nextKey > before ? ctx.view().sides[cue.player].hand.at(-1)?.key : undefined;
+      if (key === undefined) {
+        await clock.wait(60);
+        break;
+      }
       const el = q(`[data-card="${key}"] [data-flight]`);
       const landed = rectOf(el);
       if (deck && landed) {
@@ -170,16 +188,19 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
     case 'CARD_BURNED': {
       const r = rectOf(q(`[data-deck="${cue.player}"]`));
       ctx.commit(cue);
+      audio.play('burn');
       floater(r && { x: mid(r).x, y: r.top - 6 }, 'Hand full', 'harm');
       await clock.wait(320);
       break;
     }
 
     case 'CARD_RESOLVED': {
-      const mine = cue.player === 0;
-      const key = ctx.view().sides[cue.player].hand[cue.hand]?.key;
-      const source = rectOf(q(`[data-card="${key}"] [data-flight]`)) ?? rectOf(q(`[data-hand="${cue.player}"]`));
-      ctx.setStageCard({ cardId: cue.cardId, owner: cue.player });
+      const mine = ctx.isMine(cue);
+      const side = ctx.view().sides[cue.player];
+      const key = cue.seat === undefined || cue.seat === side.seat ? side.hand[cue.hand]?.key : undefined;
+      const source = rectOf(q(`[data-card="${key}"] [data-flight]`)) ?? rectOf(q(`[data-hand="${cue.player}"]`) ?? q(`[data-bar="${cue.player}"]`));
+      ctx.setStageCard({ cardId: cue.cardId, owner: cue.player, seat: cue.seat });
+      audio.play('play');
       ctx.commit(cue);
       const el = q('[data-stage-card]');
       const home = rectOf(el);
@@ -201,7 +222,10 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
           await animate(el, { x: c.x - b.x, y: c.y - b.y, scale: Math.min(0.55, target.width / home.width), opacity: [1, 1, 0.2] },
             { duration: clock.s(250), ease: 'easeIn' });
         } else {
-          if (cue.kind === 'spell') burst(b, 'spell', home.width * 1.5);
+          if (cue.kind === 'spell') {
+            burst(b, 'spell', home.width * 1.5);
+            audio.play(isSfx(cue.cardId) ? cue.cardId : 'spell');
+          }
           if (clock.reduced) await fade(el, [1, 0], 160);
           else await animate(el, { scale: 1.14, opacity: 0 }, { duration: clock.s(230), ease: 'easeOut' });
         }
@@ -216,6 +240,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       const el = body(uid);
       const plot = rectOf(lane(cue.player, cue.lane));
       const stamp = rectOf(tokenPart(uid, 'stamp'));
+      audio.play('plant', clock.s(150));
       if (stamp) setTimeout(() => dust({ x: mid(stamp).x, y: stamp.bottom }, stamp.width * 1.5), clock.ms(160));
       await move(el, {
         y: [-(plot?.height ?? 120) * 0.5, 0, 0, 0], opacity: [0, 1, 1, 1],
@@ -230,8 +255,20 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       break;
     }
 
+    case 'BUILDING_WORKED': {
+      ctx.commit(cue);
+      const el = q(`[data-lane="${cue.player}:${cue.lane}"] [data-building]`);
+      const r = rectOf(el);
+      audio.play(cue.cardId);
+      burst(r && mid(r), 'spark', 54);
+      await move(el, { scale: [1, 1.35, 1], rotate: [0, -5, 5, 0] }, 300);
+      await clock.wait(clock.reduced ? 200 : 40);
+      break;
+    }
+
     case 'BUILDING_RAISED': {
       ctx.commit(cue);
+      audio.play('build');
       const el = q(`[data-lane="${cue.player}:${cue.lane}"] [data-building]`);
       const r = rectOf(el);
       dust(r && { x: mid(r).x, y: r.bottom }, 70);
@@ -243,6 +280,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
     case 'ATTACK_WAIT': {
       ctx.commit(cue);
       const uid = uidAt(ctx.view(), cue.player, cue.lane);
+      audio.play('sleep');
       void move(tokenPart(uid, 'zz'), { scale: [0, 1.4, 1], rotate: [-40, 10, 0] }, 380, BACK);
       if (!cue.fresh) {
         const r = rectOf(body(uid));
@@ -258,6 +296,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       const walkers = [side.lanes[cue.from]?.creature?.uid, side.lanes[cue.to]?.creature?.uid]
         .filter((uid): uid is number => uid !== undefined);
       // First, Last, Invert, Play: measure, let the board change, then slide from the old place.
+      audio.play(cue.shoved ? 'shove' : 'walk');
       const first = new Map(walkers.map((uid) => [uid, rectOf(body(uid))]));
       ctx.commit(cue);
       await Promise.all(walkers.map((uid) => {
@@ -277,6 +316,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       const el = body(uidAt(ctx.view(), cue.player, cue.lane));
       const r = rectOf(el);
       ctx.commit(cue);
+      audio.play('spark');
       burst(r && { x: mid(r).x, y: r.top + r.height * 0.38 }, 'spark', (r?.width ?? 80) * 1.7);
       await move(el, { scale: [1, 1.2, 1], rotate: [0, -6, 6, 0] }, 380);
       await clock.wait(clock.reduced ? 260 : 60);
@@ -302,10 +342,12 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
         impact = { x: mid(from).x, y: mid(from).y + dir * reach - (dir * from.height) / 2 };
       }
       // Anticipation, then the lunge.
+      audio.play('lunge', clock.s(70));
       await move(attacker, { y: -dir * 11, scaleY: 0.9, scaleX: 1.06 }, 130, 'easeOut');
       await move(attacker, { y: dir * reach, scaleY: 1.08, scaleX: 0.96 }, 95, 'easeIn');
       // Impact: numbers change, everything holds still for a moment.
       ctx.commit(cue);
+      audio.play(cue.face > 0 ? 'gardener' : 'impact');
       burst(impact, 'hit', (from?.width ?? 80) * 1.4);
       for (const hit of cue.hits) {
         const struck = hit.player === cue.player ? attacker : defender;
@@ -326,6 +368,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       const el = body(uidAt(ctx.view(), cue.player, cue.lane));
       const r = rectOf(el);
       ctx.commit(cue);
+      audio.play('hurt');
       flash(el);
       burst(r && { x: mid(r).x, y: r.top + r.height * 0.38 }, 'hit', (r?.width ?? 80) * 1.1);
       floater(r && { x: mid(r).x, y: r.top + r.height * 0.38 }, `-${cue.amount}`, 'harm');
@@ -340,6 +383,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       const part = tokenPart(uid, cue.type === 'CREATURE_HEALED' ? 'hp' : 'atk');
       const r = rectOf(part);
       ctx.commit(cue);
+      audio.play(cue.type === 'CREATURE_HEALED' ? 'heal' : 'boost');
       void move(part, { scale: [1, 1.5, 1] }, 320, BACK);
       floater(r && { x: mid(r).x, y: r.top - 4 }, cue.type === 'CREATURE_HEALED' ? `+${cue.amount}` : `+${cue.amount} attack`, cue.type === 'CREATURE_HEALED' ? 'good' : 'lantern');
       await clock.wait(220);
@@ -347,6 +391,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
     }
 
     case 'CREATURE_FELL': {
+      audio.play('fall');
       const el = body(uidAt(ctx.view(), cue.player, cue.lane));
       if (clock.reduced) await fade(el, [1, 0], 200);
       else if (el) await animate(el, { rotate: cue.player === 0 ? -14 : 14, y: 16, scale: 0.82, opacity: 0 }, { duration: clock.s(300), ease: 'easeIn' });
@@ -357,6 +402,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
 
     case 'GARDENER_HURT': {
       ctx.commit(cue);
+      audio.play('gardener');
       gardenerHit(cue.player, cue.reason === 'fatigue' ? `-${cue.amount} empty deck` : `-${cue.amount}`);
       await clock.wait(320);
       break;
@@ -364,6 +410,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
 
     case 'GARDENER_HEALED': {
       ctx.commit(cue);
+      audio.play('heal');
       const badge = q(`[data-health="${cue.player}"]`);
       const r = rectOf(badge);
       void move(badge, { scale: [1, 1.22, 1] }, 300, BACK);
@@ -374,6 +421,7 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
 
     case 'GAME_OVER': {
       await clock.wait(380);
+      audio.play(ctx.won(cue.winner) ? 'victory' : 'defeat');
       ctx.commit(cue);
       break;
     }

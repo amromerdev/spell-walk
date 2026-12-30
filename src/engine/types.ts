@@ -79,6 +79,8 @@ export interface GameState {
   active: PlayerId;
   nextUid: number;
   winner: PlayerId | 'draw' | null;
+  /** Only set when a mode changes it (2v2). Otherwise RULES.maxHealth applies. */
+  maxHealth?: number;
   players: [PlayerState, PlayerState];
 }
 

@@ -1,10 +1,12 @@
 # Spell Walk: guide for coding agents
 
-A browser lane card battler: one player against a bot. TypeScript, Vite, React 19, Motion, Vitest.
+A browser lane card battler: one player against a bot, or a party with a TV and two to four phones. TypeScript, Vite, React 19, Motion, Vitest.
 
 ## Commands
 
 - `npm run dev`: play locally. Add `?seed=42` to the address to repeat a match.
+- `npm run party`: build, then serve the game and party rooms on port 4321. `PORT` changes it.
+- `npm run dev` also has party rooms, on this computer. `npm run party:dev` opens them to phones.
 - `npm test`: unit tests.
 - `npm run build`: type check and production build.
 - `npm run simulate`: 1,000 bot matches plus 1,000 for each card. Rewrites `docs/balance-report.md`. Quick run: `npm run simulate -- 200 100`, then restore the report.
@@ -17,9 +19,17 @@ A browser lane card battler: one player against a bot. TypeScript, Vite, React 1
 | `src/data/cards.json` | Every card |
 | `src/engine/` | Rules: setup, legal moves, applying moves, combat, effects. `rules.ts` has every tunable number |
 | `src/bot/` | Random bot, gardener bot, match runner |
+| `src/party/table.ts` | Seats and turn order on top of the engine. 2v2 lives here |
+| `src/party/redact.ts` | What each screen may be told |
+| `src/party/room.ts`, `lobby.ts` | Rooms, seats, reconnects, bots |
+| `src/party/protocol.ts` | Every message between screens and server |
+| `src/party/client.ts` | A screen's connection, with automatic reconnect |
+| `server/` | The WebSocket and web server |
+| `src/audio/` | Audio manager, effects (`sfx.ts`), music (`music.ts`) |
 | `src/game/match.ts` | One match against the bot; holds the real engine state and the log |
 | `src/game/options.ts` | Turns legal moves into what a tap or drop can do |
-| `src/ui/stage.ts` | Runs the match for the screen: input, the cue queue, the rival's turns |
+| `src/ui/stage.ts` | `Stage`: input and the cue queue. `SoloStage`: a match against the bot |
+| `src/ui/partyStage.ts` | `PartyStage`: a match run by the server |
 | `src/ui/fx/cues.ts` | Engine events to cues, and how each cue changes the view |
 | `src/ui/fx/play.ts` | The animation for each cue |
 | `src/ui/fx/clock.ts` | Timing: the 1x / 2x toggle and reduced motion |
@@ -36,6 +46,9 @@ A browser lane card battler: one player against a bot. TypeScript, Vite, React 1
 4. `legalActions` is the only judge of what is allowed. The UI and bots ask it and never repeat the rules.
 5. State is plain data that survives `JSON.stringify`.
 6. Bots must not use hidden information: the order of either deck, or the cards in the rival's hand.
+7. In a party the server is the only authority. Screens send intents and never change the game themselves.
+8. Nothing goes to a screen except through `viewFor`, `openingFor` and `cuesFor` in `redact.ts`. A new cue that names a hidden card must be blanked there. `tests/party.test.ts` fails if anything sent depends on a card the viewer should not know.
+9. All sound goes through `audio.play`, called from `play.ts` at the moment it should be heard. Phones start muted.
 
 ## How the screen stays in step
 

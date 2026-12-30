@@ -8,6 +8,7 @@ const KEY = 'spell-walk:speed';
 const listeners = new Set<() => void>();
 let speed: Speed = 1;
 let reduced = false;
+let hurry = 1;
 
 /** Scales a duration written for 1x. Reduced motion keeps short pauses so the order of events stays readable. */
 export function scaled(ms: number, s: Speed, isReduced: boolean): number {
@@ -23,12 +24,14 @@ export const clock = {
   get speed(): Speed { return speed; },
   get reduced(): boolean { return reduced; },
   /** Milliseconds, for timers. */
-  ms: (ms: number): number => scaled(ms, speed, reduced),
+  ms: (ms: number): number => scaled(ms, speed, reduced) / hurry,
   /** Seconds, for Motion. */
-  s: (ms: number): number => scaled(ms, speed, reduced) / 1000,
+  s: (ms: number): number => scaled(ms, speed, reduced) / hurry / 1000,
+  /** Party screens speed up by this much while they are behind the server. */
+  setHurry(factor: number): void { hurry = factor; },
   hitStop: (): number => hitStop(speed, reduced),
   /** Real time, so a slow frame rate cannot stall the game. */
-  wait: (ms: number): Promise<void> => new Promise((done) => setTimeout(done, scaled(ms, speed, reduced))),
+  wait: (ms: number): Promise<void> => new Promise((done) => setTimeout(done, scaled(ms, speed, reduced) / hurry)),
   setSpeed(next: Speed): void {
     speed = next;
     try { localStorage.setItem(KEY, String(next)); } catch { /* private mode: keep it for this visit only */ }
