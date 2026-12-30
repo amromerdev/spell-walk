@@ -48,8 +48,8 @@ export function Phone({ client, stage, onLeave }: { client: PartyClient; stage: 
   const { room, you, status, error, unreachable } = party;
   const myTurn = !!snap.party?.myTurn && stage.live;
 
-  // A buzz when it becomes your turn, on phones that allow it.
-  useEffect(() => { if (myTurn) navigator.vibrate?.(60); }, [myTurn]);
+  // A buzz when it becomes your turn, on phones that allow it. Not before the first tap: browsers refuse.
+  useEffect(() => { if (myTurn && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(60); }, [myTurn]);
 
   if (status === 'stopped' && error) {
     return <Poster><h1>Not in the party</h1><p className="center">{ERRORS[error]}</p><button className="btn primary" onClick={onLeave}>Try again</button></Poster>;
