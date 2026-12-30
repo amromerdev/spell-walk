@@ -153,3 +153,6 @@
   .tv-match aside { width: auto; }
   .tv-match .log { display: none; }
 }
+.tv-lobby header { gap: 2vmin; }
+.tv-lobby header .learn { margin-left: auto; }
+.phone-lobby .learn { flex: none; }

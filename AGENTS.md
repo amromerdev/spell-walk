@@ -34,6 +34,7 @@ A browser lane card battler: one player against a bot, or a party with a TV and 
 | `src/ui/fx/play.ts` | The animation for each cue |
 | `src/ui/fx/clock.ts` | Timing: the 1x / 2x toggle and reduced motion |
 | `src/ui/components/` | React components: board, tokens, hand, panels |
+| `src/ui/tutorial/` | The walkthrough. `pages.ts` has the words and scripted demos, `DemoStage.ts` the sandbox they run in |
 | `src/ui/styles/app.css` | The lino-print look. `src/ui/lino.ts` cuts the rough edges, `textures.ts` makes the ink textures |
 | `art/` | Creature art slots, picked up by file name |
 | `docs/art-style.md` | Art and interface direction, and the prompt template |
@@ -69,11 +70,17 @@ Animation rules:
 - Tokens and cards are stacked wrappers, one per job: fan position, drag offset, hover lift, cue animation. Do not put two animations on the same element.
 - A lane is the tap and drop target. Tokens inside it ignore the pointer, so targets never move with an animation.
 
+## The tutorial
+
+- One rule to a page: a headline, one or two sentences, and a demo. Demos are data in `pages.ts`, played through the real engine, so an illegal step throws. `tests/tutorial.test.ts` checks each lesson still teaches what the rules do.
+- `DemoStage` has its own game state. It must not touch the match, a party room or storage.
+- The live board and a demo have pieces with the same `data-` names. `play.ts` searches one board at a time: a demo passes `root`, and live matches skip anything inside `[data-tutorial]`.
+
 ## Common changes
 
 - **New card using existing effects:** edit `cards.json` only. Then add an SVG at `public/icons/<id>.svg`, credit it in `CREDITS.md`, and update the card count test. `starterDeck()` takes two of every card, so stop it doing that before adding cards that should not be in the starter deck.
 - **New kind of effect:** add it to `Effect` in `types.ts`, handle it in `runEffects`, test it, then follow "How the screen stays in step".
-- **Rule change:** update `docs/rules.md`, the engine, the tests and the in-game help (`HELP` in `Panels.tsx`) together, then run the simulation. First-player wins should stay between 47% and 53%.
+- **Rule change:** update `docs/rules.md`, the engine, the tests and the tutorial (`src/ui/tutorial/pages.ts`) together, then run the simulation. First-player wins should stay between 47% and 53%.
 - **Creature art:** drop the file in `art/`. See `art/README.md`.
 
 ## Originality

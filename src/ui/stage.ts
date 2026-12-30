@@ -174,7 +174,7 @@ export abstract class Stage {
 export class SoloStage extends Stage {
   match: Match;
   snapshot: Snapshot;
-  private started = false;
+  started = false;
 
   constructor(seed?: number) {
     super();

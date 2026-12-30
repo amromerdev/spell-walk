@@ -17,6 +17,8 @@ export interface PlayContext {
   turnTitle(cue: Extract<Cue, { type: 'TURN_STARTED' }>): string;
   /** Is this card already known to the person watching, because they just played it? */
   isMine(cue: Cue & { player: PlayerId }): boolean;
+  /** Where to look for pieces. Left out for a live match; a tutorial demo passes its own box. */
+  root?: ParentNode;
   /** Which stinger to play when a match ends. */
   won(winner: PlayerId | 'draw'): boolean;
 }
@@ -24,12 +26,8 @@ export interface PlayContext {
 type Point = { x: number; y: number };
 type El = HTMLElement | null | undefined;
 
-const q = (selector: string): HTMLElement | null => document.querySelector<HTMLElement>(selector);
 const rectOf = (el: El): DOMRect | null => el?.getBoundingClientRect() ?? null;
 const mid = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-const lane = (player: PlayerId, index: number) => q(`[data-lane="${player}:${index}"]`);
-const body = (uid: number | undefined) => (uid === undefined ? null : q(`[data-token="${uid}"] [data-token-body]`));
-const tokenPart = (uid: number | undefined, part: string) => (uid === undefined ? null : q(`[data-token="${uid}"] [data-${part}]`));
 const uidAt = (view: BoardView, player: PlayerId, index: number) => view.sides[player].lanes[index]?.creature?.uid;
 
 const SNAP: Easing = [0.2, 0.8, 0.2, 1];
@@ -47,91 +45,106 @@ async function fade(el: El, opacity: number[], ms: number): Promise<void> {
   await animate(el, { opacity }, { duration: clock.s(ms), ease: 'linear' });
 }
 
-// ---------------------------------------------------------------- one-off effects, drawn straight into the fx layer
-
-function spawn(className: string, at: Point): HTMLElement | null {
-  const layer = q('[data-fx]');
-  if (!layer) return null;
-  const el = document.createElement('div');
-  el.className = className;
-  el.style.left = `${at.x}px`;
-  el.style.top = `${at.y}px`;
-  layer.append(el);
-  return el;
-}
-
-function floater(at: Point | null, text: string, tone: 'harm' | 'good' | 'lantern' | 'sleep'): void {
-  if (!at) return;
-  const el = spawn(`floater ${tone}`, at);
-  if (!el) return;
-  el.textContent = text;
-  if (/[a-z]/i.test(text)) el.classList.add('word');
-  // Keep it on the screen when it starts near an edge.
-  const half = el.offsetWidth / 2 + 6;
-  el.style.left = `${Math.min(Math.max(at.x, half), window.innerWidth - half)}px`;
-  const frames: DOMKeyframesDefinition = clock.reduced
-    ? { opacity: [0, 1, 1, 0] }
-    : { opacity: [0, 1, 1, 0], y: [6, -8, -22, -40], scale: [0.5, 1.2, 1, 1] };
-  void animate(el, frames, { duration: clock.s(950), times: [0, 0.14, 0.7, 1], ease: 'easeOut' }).then(() => el.remove());
-}
-
-let burstCount = 0;
-function burst(at: Point | null, tone: 'hit' | 'spark' | 'spell', size = 96): void {
-  if (!at) return;
-  const el = spawn(`burst ${tone}`, at);
-  if (!el) return;
-  el.style.width = el.style.height = `${size}px`;
-  el.style.margin = `${-size / 2}px`;
-  el.style.clipPath = starClip(++burstCount);
-  const turn = (burstCount * 47) % 360;
-  const frames: DOMKeyframesDefinition = clock.reduced
-    ? { opacity: [0.9, 0] }
-    : { opacity: [1, 1, 0], scale: [0.25, 1.1, 1.3], rotate: [turn, turn + 18, turn + 26] };
-  void animate(el, frames, { duration: clock.s(300), ease: 'easeOut' }).then(() => el.remove());
-}
-
-function dust(at: Point | null, width: number): void {
-  if (!at || clock.reduced) return;
-  const el = spawn('dust', at);
-  if (!el) return;
-  el.style.width = `${width}px`;
-  el.style.marginLeft = `${-width / 2}px`;
-  void animate(el, { opacity: [0.9, 0], scaleX: [0.35, 1.25], scaleY: [0.5, 1.1] }, { duration: clock.s(420), ease: 'easeOut' })
-    .then(() => el.remove());
-}
-
 function flash(el: El): void {
   if (!el) return;
   el.classList.add('is-hit');
   setTimeout(() => el.classList.remove('is-hit'), 150);
 }
 
-async function banner(text: string, mine: boolean): Promise<void> {
-  const field = rectOf(q('[data-field]'));
-  if (!field) return;
-  const el = spawn(`banner ${mine ? 'mine' : 'rival'}`, mid(field));
-  if (!el) return;
-  el.textContent = text;
-  const frames: DOMKeyframesDefinition = clock.reduced
-    ? { opacity: [0, 1, 1, 0] }
-    : { opacity: [0, 1, 1, 0], x: [-46, 0, 0, 46], scale: [0.9, 1, 1, 0.96] };
-  await animate(el, frames, { duration: clock.s(900), times: [0, 0.2, 0.72, 1], ease: 'easeOut' });
-  el.remove();
-}
+let burstCount = 0;
 
-function gardenerHit(player: PlayerId, text: string): void {
-  const badge = q(`[data-health="${player}"]`);
-  const r = rectOf(badge);
-  floater(r && { x: r.right + 26, y: mid(r).y }, text, 'harm');
-  void move(badge, { x: [0, -5, 5, -3, 0], scale: [1, 1.18, 1] }, 260);
-  void fade(q(`[data-hurt="${player}"]`), [0, 0.75, 0], 420);
-  if (player === 0) void move(q('[data-field]'), { x: [0, -4, 4, -2, 0] }, 220);
+/** Looks past any tutorial demo, which has pieces with the same names as the live board. */
+const live = (selector: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>(selector)].find((el) => !el.closest('[data-tutorial]')) ?? null;
+
+/** Finders and one-off effects for one board. Effects are drawn straight into that board's fx layer. */
+function kit(root?: ParentNode) {
+  const q = (selector: string): HTMLElement | null => (root ? root.querySelector<HTMLElement>(selector) : live(selector));
+  const lane = (player: PlayerId, index: number) => q(`[data-lane="${player}:${index}"]`);
+  const body = (uid: number | undefined) => (uid === undefined ? null : q(`[data-token="${uid}"] [data-token-body]`));
+  const tokenPart = (uid: number | undefined, part: string) => (uid === undefined ? null : q(`[data-token="${uid}"] [data-${part}]`));
+
+  function spawn(className: string, at: Point): HTMLElement | null {
+    const layer = q('[data-fx]');
+    if (!layer) return null;
+    const el = document.createElement('div');
+    el.className = className;
+    el.style.left = `${at.x}px`;
+    el.style.top = `${at.y}px`;
+    layer.append(el);
+    return el;
+  }
+
+  function floater(at: Point | null, text: string, tone: 'harm' | 'good' | 'lantern' | 'sleep'): void {
+    if (!at) return;
+    const el = spawn(`floater ${tone}`, at);
+    if (!el) return;
+    el.textContent = text;
+    if (/[a-z]/i.test(text)) el.classList.add('word');
+    // Keep it on the screen when it starts near an edge.
+    const half = el.offsetWidth / 2 + 6;
+    el.style.left = `${Math.min(Math.max(at.x, half), window.innerWidth - half)}px`;
+    const frames: DOMKeyframesDefinition = clock.reduced
+      ? { opacity: [0, 1, 1, 0] }
+      : { opacity: [0, 1, 1, 0], y: [6, -8, -22, -40], scale: [0.5, 1.2, 1, 1] };
+    void animate(el, frames, { duration: clock.s(950), times: [0, 0.14, 0.7, 1], ease: 'easeOut' }).then(() => el.remove());
+  }
+
+  function burst(at: Point | null, tone: 'hit' | 'spark' | 'spell', size = 96): void {
+    if (!at) return;
+    const el = spawn(`burst ${tone}`, at);
+    if (!el) return;
+    el.style.width = el.style.height = `${size}px`;
+    el.style.margin = `${-size / 2}px`;
+    el.style.clipPath = starClip(++burstCount);
+    const turn = (burstCount * 47) % 360;
+    const frames: DOMKeyframesDefinition = clock.reduced
+      ? { opacity: [0.9, 0] }
+      : { opacity: [1, 1, 0], scale: [0.25, 1.1, 1.3], rotate: [turn, turn + 18, turn + 26] };
+    void animate(el, frames, { duration: clock.s(300), ease: 'easeOut' }).then(() => el.remove());
+  }
+
+  function dust(at: Point | null, width: number): void {
+    if (!at || clock.reduced) return;
+    const el = spawn('dust', at);
+    if (!el) return;
+    el.style.width = `${width}px`;
+    el.style.marginLeft = `${-width / 2}px`;
+    void animate(el, { opacity: [0.9, 0], scaleX: [0.35, 1.25], scaleY: [0.5, 1.1] }, { duration: clock.s(420), ease: 'easeOut' })
+      .then(() => el.remove());
+  }
+
+
+  async function banner(text: string, mine: boolean): Promise<void> {
+    const field = rectOf(q('[data-field]'));
+    if (!field) return;
+    const el = spawn(`banner ${mine ? 'mine' : 'rival'}`, mid(field));
+    if (!el) return;
+    el.textContent = text;
+    const frames: DOMKeyframesDefinition = clock.reduced
+      ? { opacity: [0, 1, 1, 0] }
+      : { opacity: [0, 1, 1, 0], x: [-46, 0, 0, 46], scale: [0.9, 1, 1, 0.96] };
+    await animate(el, frames, { duration: clock.s(900), times: [0, 0.2, 0.72, 1], ease: 'easeOut' });
+    el.remove();
+  }
+
+  function gardenerHit(player: PlayerId, text: string): void {
+    const badge = q(`[data-health="${player}"]`);
+    const r = rectOf(badge);
+    floater(r && { x: r.right + 26, y: mid(r).y }, text, 'harm');
+    void move(badge, { x: [0, -5, 5, -3, 0], scale: [1, 1.18, 1] }, 260);
+    void fade(q(`[data-hurt="${player}"]`), [0, 0.75, 0], 420);
+    if (player === 0) void move(q('[data-field]'), { x: [0, -4, 4, -2, 0] }, 220);
+  }
+
+  return { q, lane, body, tokenPart, floater, burst, dust, banner, gardenerHit };
 }
 
 // ---------------------------------------------------------------- the cues
 
 /** Plays one cue to the end. The stage awaits this before starting the next. */
 export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
+  const { q, lane, body, tokenPart, floater, burst, dust, banner, gardenerHit } = kit(ctx.root);
   switch (cue.type) {
     case 'TURN_STARTED': {
       ctx.commit(cue);

@@ -10,6 +10,7 @@ import type { Snapshot } from '../stage';
 import { Field } from './Board';
 import { CardBack } from './CardFace';
 import { cx, Glyph, Lino } from './Lino';
+import { Tutorial } from '../tutorial/Tutorial';
 import { CREDIT, Log, Poster, SoundControls, StageCardView } from './Panels';
 
 function Qr({ text }: { text: string }) {
@@ -48,10 +49,12 @@ function SeatRow({ info, client, lobby }: { info: SeatInfo; client: PartyClient;
 
 function LobbyScreen({ room, client, addresses }: { room: RoomInfo; client: PartyClient; addresses: string[] }) {
   const join = useJoinAddress(addresses, room.code);
+  const [learning, setLearning] = useState(false);
   const missing = room.seats.filter((s) => s.kind === 'empty').length;
   return (
     <main className="tv tv-lobby">
-      <header><h1>Spell Walk</h1><SoundControls /></header>
+      <header><h1>Spell Walk</h1><button className="btn learn" onClick={() => setLearning(true)}>How to play</button><SoundControls /></header>
+      {learning && <Tutorial onClose={() => setLearning(false)} />}
       <section className="join-card">
         <Lino seed={701} radius={18} cuts={7} className="poster" ink="poster-ink">
           <p className="center">Join on your phone, on the same Wi-Fi</p>

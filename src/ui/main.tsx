@@ -3,6 +3,7 @@ import '@fontsource/zilla-slab/latin-500.css';
 import '@fontsource/zilla-slab/latin-700.css';
 import './styles/app.css';
 import './styles/party.css';
+import './styles/tutorial.css';
 import { createRoot } from 'react-dom/client';
 import { audio } from '../audio/manager';
 import { App } from './App';

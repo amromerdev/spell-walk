@@ -1,0 +1,112 @@
+/* The walkthrough: one rule to a page, filling the screen it is on. */
+
+.tutorial {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; overflow: hidden; color: var(--cream);
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: var(--tx-gouge-board), var(--night); flex-direction: column; gap: clamp(8px, 1.6vmin, 18px); align-items: center;
+}
+.tutorial[open] { display: flex; }
+.tutorial::backdrop { background: var(--night-deep); }
+.tutorial > header, .tutorial > nav, .tutorial > .slides { width: 100%; max-width: max(860px, 116vmin); }
+.tutorial > header { flex: none; display: flex; align-items: center; gap: 14px; }
+.dots { list-style: none; display: flex; gap: 7px; flex: 1; }
+.dots li { flex: 1; max-width: 56px; height: 9px; border-radius: 5px 7px 4px 6px; background: #24393a; transition: background 0.2s; }
+.dots .is-past { background: var(--cream-dim); }
+.dots .is-here { background: var(--lantern); }
+.page-count { font: 700 clamp(14px, 1.9vmin, 26px)/1 var(--text); color: #a9bdb2; white-space: nowrap; }
+.tutorial > header .btn { min-height: 44px; font-size: clamp(13px, 1.8vmin, 24px); }
+.tutorial-alert { flex: none; padding: 6px 16px 5px; font: 400 18px/1.15 var(--display); color: var(--night); background: var(--lantern); border-radius: 9px 13px 8px 12px; }
+
+.slides { flex: 1; min-height: 0; position: relative; }
+.slide { position: absolute; inset: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.8vmin, 20px); }
+.lesson { flex: none; display: flex; flex-direction: column; gap: clamp(5px, 1vmin, 12px); }
+.lesson h2 { font: 400 clamp(25px, 5vmin, 72px)/1.05 var(--display); color: var(--lantern); }
+.lesson p { font-size: clamp(16px, 2.6vmin, 38px); line-height: 1.28; max-width: 62ch; text-wrap: pretty; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; font: 700 clamp(13px, 2vmin, 28px)/1 var(--text); color: #c4d3ca; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.mini-card { width: 1.25em; height: 1.75em; }
+
+.demo-box { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.2vmin, 14px); }
+.demo { flex: 1; min-height: 0; padding: clamp(5px, 1vmin, 12px); border-radius: 14px 18px 13px 17px; background: var(--night-deep); }
+.demo-board { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); }
+.demo .field { overflow: visible; }
+.demo.is-mine-only :is(.row.rival, .path) { display: none; }
+.demo.is-mine-only .field { --ly: 60%; max-height: 46vh; }
+.demo .hand { height: clamp(92px, 32%, 260px); }
+.demo.is-full .hand { height: clamp(84px, 25%, 210px); }
+.demo.is-full.is-empty-handed .hand { height: 0; }
+.demo .bar { height: clamp(30px, 8%, 64px); }
+.demo-rummage { order: 6; align-self: center; flex: none; min-width: 190px; }
+.tutorial .stage-card { --sw: min(34vw, 24vh, 260px); }
+.demo[data-phase='try'] { box-shadow: 0 0 0 3px var(--lantern); }
+
+.caption { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; }
+.caption p { font: 700 clamp(15px, 2.4vmin, 34px)/1.2 var(--text); color: var(--cream); }
+.demo[data-phase='try'] + .caption p { color: var(--lantern); }
+.demo + .caption.is-success p { color: #9fe8a8; }
+.caption .btn { flex: none; min-height: 44px; font-size: clamp(12px, 1.7vmin, 24px); }
+
+.tutorial > nav { flex: none; display: grid; grid-template-columns: 1fr 1.7fr; gap: 12px; padding: 2px 3px 4px; }
+.tutorial > nav .btn { min-height: clamp(56px, 8vmin, 110px); font-size: clamp(18px, 3vmin, 44px); }
+
+.fingertip { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 4px solid var(--cream); background: rgba(255, 212, 94, 0.45); box-shadow: 0 0 0 3px var(--night-deep); }
+
+/* A phone held sideways: words beside the board. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .slide { flex-direction: row; }
+  .tutorial { gap: 6px; }
+  .demo .hand { height: 84px; }
+  .demo.is-full .hand { height: 72px; }
+  .demo .path { height: 18px; }
+  /* The caption moves under the words, so the board gets the full height. */
+  .caption { position: absolute; left: 0; bottom: 0; width: 32%; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .lesson { width: 34%; }
+  .lesson h2 { font-size: 23px; }
+  .lesson p { font-size: 15px; }
+  .legend { flex-direction: column; }
+  .tutorial > nav .btn { min-height: 44px; }
+  .tutorial > .slides, .tutorial > header, .tutorial > nav { max-width: none; }
+}
+
+/* ---------------------------------------------------------------- the party page */
+
+.party-demo { display: flex; align-items: center; justify-content: center; gap: 5%; }
+.mock-ink { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 4px; padding: 6%; background: var(--tx-speck-cream), var(--tx-gouge-cream), var(--night-lit); }
+.mock-tv { container-type: size; width: 58%; height: min(100%, 36vh); }
+.mock-phone { container-type: size; width: 34%; max-width: 40vh; height: min(100%, 48vh); --gap-ink: var(--lantern); }
+.mock-label { font: 700 clamp(11px, 1.8vmin, 24px)/1 var(--text); text-transform: uppercase; letter-spacing: 0.07em; color: #a9bdb2; }
+.mock-code { font: 400 min(17cqw, 26cqh)/1 var(--display); letter-spacing: 0.06em; color: var(--lantern); }
+.mock-seat { padding: 0.25em 0.8em; font: 700 clamp(13px, 2.2vmin, 32px)/1.1 var(--text); color: var(--cream-dim); border-radius: 9px 13px 8px 12px; box-shadow: 0 0 0 1.5px #55706a; }
+.mock-seat.is-in { color: var(--night); background: var(--cream); }
+.mock-cards { display: flex; justify-content: center; width: 100%; }
+.mock-cards > span { display: block; }
+.backs { height: 24cqh; gap: 6px; }
+.backs > span { height: 100%; aspect-ratio: 0.72; }
+.faces { flex: 1; align-items: center; min-height: 0; }
+.faces > span { width: 50%; aspect-ratio: 0.7; flex: none; --vis: 0.48; }
+.faces > span:last-child { --vis: 1; }
+.faces > span + span { margin-left: -26%; }
+.mock-entry { display: flex; justify-content: center; gap: 0.12em; width: 100%; padding: 0.35em 0; font: 400 min(21cqw, 40px)/1 var(--display); color: var(--night); background: #fffaf0; border-radius: 8px 11px 7px 10px; min-height: 1.75em; }
+.mock-entry b { font-weight: 400; }
+.mock-entry i { font: 500 max(12px, 0.42em)/2.4 var(--text); color: #6b7d74; }
+@media (orientation: portrait) {
+  .party-demo { flex-direction: column; gap: 4%; }
+  .mock-tv { width: 92%; height: 44%; }
+  .mock-phone { width: 62%; height: 52%; }
+  .faces > span { width: min(40%, 50cqh); }
+  .faces > span + span { margin-left: -14%; --vis: 0.62; }
+  .faces > span:first-child { --vis: 0.62; }
+  .faces > span:last-child { --vis: 1; }
+}
+
+/* ---------------------------------------------------------------- on the TV, read from a sofa */
+
+[data-screen='tv'] .tutorial > :is(header, nav, .slides) { max-width: 150vmin; }
+[data-screen='tv'] .lesson h2 { font-size: 7vmin; }
+[data-screen='tv'] .lesson p { font-size: 3.7vmin; max-width: none; }
+[data-screen='tv'] .legend { font-size: 3vmin; }
+[data-screen='tv'] .caption p { font-size: 3.4vmin; }
+[data-screen='tv'] .page-count { font-size: 2.6vmin; }
+[data-screen='tv'] .tutorial .bar { font-size: 2.4vmin; }
+[data-screen='tv'] .tutorial .token-name { font-size: calc(var(--w) * 0.18); }
+[data-screen='tv'] .tutorial .terrain-tag { font-size: clamp(12px, 8cqw, 28px); }

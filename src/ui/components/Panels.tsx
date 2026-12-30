@@ -1,10 +1,11 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { audio } from '../../audio/manager';
 import { getCard, RULES, type Action, type PlayerId } from '../../engine';
 import { clock } from '../fx/clock';
 import { isMyMove, type Snapshot, type SoloStage, type Stage } from '../stage';
 import { CardBack, CardFace, TERRAIN_NAME } from './CardFace';
 import { cx, Glyph, Lino } from './Lino';
+import { Tutorial, tutorialSeen } from '../tutorial/Tutorial';
 
 export function Bar({ player, snap }: { player: PlayerId; snap: Snapshot }) {
   const side = snap.view.sides[player];
@@ -154,7 +155,7 @@ export function Controls({ snap, stage }: { snap: Snapshot; stage: Stage }) {
       </button>
       <button className="btn small" aria-label={`Animation speed ${speed}x. Tap to change`} onClick={() => clock.setSpeed(speed === 1 ? 2 : 1)}>{speed}×</button>
       <MuteButton />
-      <button className="btn small" aria-label="How to play" onClick={() => stage.openHelp()}>?</button>
+      <button className="btn small" aria-label="Menu and how to play" onClick={() => stage.openHelp()}>?</button>
     </div>
   );
 }
@@ -171,15 +172,6 @@ export function StageCardView({ snap }: { snap: Snapshot }) {
     </div>
   );
 }
-
-const HELP = [
-  'Bring the rival gardener from 25 health to 0.',
-  'Plant creatures on their own terrain. They arrive drowsy and wake next turn.',
-  'Once a turn, walk a creature to the plot beside it for free. At home it has +1 attack.',
-  'Spark uses a creature\'s ability instead of its attack.',
-  'End your turn and your creatures attack the plot opposite. An empty plot lets them reach the gardener.',
-  'Drag a card or creature where you want it, or tap it and then tap the glowing plot.',
-];
 
 export const CREDIT = 'Placeholder icons by Lorc, Delapouite, Skoll and Caro Asercion, from game-icons.net, CC BY 3.0. Full credits in CREDITS.md.';
 
@@ -212,22 +204,27 @@ export function Poster({ children, seed = 602, className }: { children: ReactNod
   );
 }
 
-/** How to play, for a phone in a party. */
-export function HelpPoster({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
+/** The "?" menu during a match. */
+export function MenuPoster({ onClose, onLearn, children }: { onClose: () => void; onLearn: () => void; children?: ReactNode }) {
   return (
     <Poster>
-      <h1>How to play</h1>
-      <ul>{HELP.map((line) => <li key={line}>{line}</li>)}</ul>
+      <h1>Spell Walk</h1>
+      <button className="btn primary" onClick={onLearn}>How to play</button>
       <SoundControls />
       {children}
       <p className="credit">{CREDIT}</p>
-      <button className="btn primary" onClick={onClose}>Back to the game</button>
+      <button className="btn" onClick={onClose}>Back to the game</button>
     </Poster>
   );
 }
 
 export function Overlays({ snap, stage, go }: { snap: Snapshot; stage: SoloStage; go: (route: 'tv' | 'join') => void }) {
   const { winner, turn } = snap.view;
+  const [learning, setLearning] = useState(false);
+  if (learning) {
+    // Finishing starts the game, or returns to it. Skipping goes back to where the tutorial was opened.
+    return <Tutorial onClose={(finished) => { setLearning(false); if (finished) stage.closeHelp(); }} />;
+  }
   if (winner !== null && !snap.busy) {
     return (
       <Poster seed={601}>
@@ -238,17 +235,20 @@ export function Overlays({ snap, stage, go }: { snap: Snapshot; stage: SoloStage
     );
   }
   if (!snap.help) return null;
+  if (stage.started) return <MenuPoster onClose={() => stage.closeHelp()} onLearn={() => setLearning(true)} />;
+  const seen = tutorialSeen();
   return (
     <Poster>
       <h1>Spell Walk</h1>
-      <ul>{HELP.map((line) => <li key={line}>{line}</li>)}</ul>
-      <button className="btn primary" onClick={() => stage.closeHelp()}>Play</button>
-      <div className="choices">
+      <p className="center">Rival gardeners duel after dark on haunted allotments.</p>
+      <button className={cx('btn', !seen && 'primary')} style={{ order: seen ? 1 : 0 }} onClick={() => setLearning(true)}>Learn to play</button>
+      <button className={cx('btn', seen && 'primary')} onClick={() => stage.closeHelp()}>Play</button>
+      <div className="choices" style={{ order: 2 }}>
         <button className="btn" onClick={() => go('tv')}>Host a party</button>
         <button className="btn" onClick={() => go('join')}>Join a party</button>
       </div>
-      <SoundControls />
-      <p className="credit">{CREDIT}</p>
+      <div style={{ order: 3 }}><SoundControls /></div>
+      <p className="credit" style={{ order: 4 }}>{CREDIT}</p>
     </Poster>
   );
 }

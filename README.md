@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. Drag a card onto a glowing plot, or tap the card and then the plot. The `1×` button doubles the animation speed.
+Then open the address it prints. **Learn to play** is a seven-page walkthrough you can try as you go. Drag a card onto a glowing plot, or tap the card and then the plot. The `1×` button doubles the animation speed.
 
 ## Play as a party
 

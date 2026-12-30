@@ -6,7 +6,8 @@ import { teamLabel, type PartyStage } from '../partyStage';
 import { Field } from './Board';
 import { Hand } from './Hand';
 import { cx, Lino } from './Lino';
-import { Bar, Context, Controls, HelpPoster, Poster, StageCardView } from './Panels';
+import { Tutorial } from '../tutorial/Tutorial';
+import { Bar, Context, Controls, MenuPoster, Poster, StageCardView } from './Panels';
 
 const ERRORS: Record<ErrorReason, string> = {
   'no-room': 'No party has that code. Check the TV and try again.',
@@ -42,7 +43,25 @@ export function JoinForm({ code: given, error, onJoin, onExit }: {
   );
 }
 
-export function Phone({ client, stage, onLeave }: { client: PartyClient; stage: PartyStage; onLeave: () => void }) {
+interface PhoneProps { client: PartyClient; stage: PartyStage; onLeave: () => void }
+
+/** The tutorial sits beside the screens, so it keeps its page when the lobby turns into a match. */
+export function Phone(props: PhoneProps) {
+  const { client, stage } = props;
+  const { room } = useSyncExternalStore(client.subscribe, client.getState);
+  const snap = useSyncExternalStore(stage.subscribe, stage.getSnapshot);
+  const [learning, setLearning] = useState<'lobby' | 'match' | null>(null);
+  const phase = room?.phase;
+  const alert = snap.party?.myTurn && stage.live ? 'It\'s your turn' : learning === 'lobby' && phase === 'playing' ? 'The match has started' : null;
+  return (
+    <>
+      <Screens {...props} learning={learning !== null} learn={() => setLearning(phase === 'lobby' ? 'lobby' : 'match')} />
+      {learning && <Tutorial alert={alert} onClose={() => { setLearning(null); stage.closeHelp(); }} />}
+    </>
+  );
+}
+
+function Screens({ client, stage, onLeave, learning, learn }: PhoneProps & { learning: boolean; learn: () => void }) {
   const party = useSyncExternalStore(client.subscribe, client.getState);
   const snap = useSyncExternalStore(stage.subscribe, stage.getSnapshot);
   const { room, you, status, error, unreachable } = party;
@@ -81,6 +100,7 @@ export function Phone({ client, stage, onLeave }: { client: PartyClient; stage: 
             })}
           </Lino>
         ))}
+        <button className="btn learn" onClick={learn}>How to play</button>
         {error === 'seat-taken' && <p className="form-error" role="alert">{ERRORS[error]}</p>}
         {offline}
       </main>
@@ -108,9 +128,9 @@ export function Phone({ client, stage, onLeave }: { client: PartyClient; stage: 
           <Controls snap={snap} stage={stage} />
         </div>
       </main>
-      {snap.help && <HelpPoster onClose={() => stage.closeHelp()}>
+      {snap.help && !learning && <MenuPoster onClose={() => stage.closeHelp()} onLearn={learn}>
         <button className="link" onClick={() => { if (confirm('Leave the match? The bot will take your seat.')) { client.leave(); onLeave(); } }}>Leave this party</button>
-      </HelpPoster>}
+      </MenuPoster>}
       {over && !snap.help && <Poster seed={601}>
         <h1>{winner === 'draw' ? 'A draw' : winner === 0 ? 'You win!' : `${teamLabel(room, ((you % 2) ^ 1) as 0 | 1)} ${room.mode === '2v2' ? 'win' : 'wins'}`}</h1>
         <p className="center">The next match starts on the TV.</p>
