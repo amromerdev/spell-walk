@@ -1,0 +1,31 @@
+# Credits
+
+Placeholder icons come from [game-icons.net](https://game-icons.net), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: the black background was removed and colours are applied in the game. The credit must stay, in the game as well as here, for as long as any of these icons is used.
+
+| File | Original icon | Author |
+| --- | --- | --- |
+| `turnip-brute.svg` | beet | delapouite |
+| `mulch-mole.svg` | mole | caro-asercion |
+| `worm-council.svg` | worms | delapouite |
+| `pane-fox.svg` | fox | caro-asercion |
+| `tomato-oracle.svg` | tomato | delapouite |
+| `cucumber-colonel.svg` | plant-roots | delapouite |
+| `thorn-hound.svg` | hound | lorc |
+| `moth-witch.svg` | butterfly | lorc |
+| `restless-scarecrow.svg` | scarecrow | lorc |
+| `newt-bailiff.svg` | salamander | lorc |
+| `heron-magistrate.svg` | heron | caro-asercion |
+| `bog-choir.svg` | frog | lorc |
+| `potting-shed.svg` | wood-cabin | delapouite |
+| `bottle-hive.svg` | beehive | delapouite |
+| `moondial.svg` | sundial | lorc |
+| `rain-barrel.svg` | barrel | delapouite |
+| `slug-rain.svg` | grasping-slug | delapouite |
+| `second-helping.svg` | hot-meal | delapouite |
+| `midnight-stroll.svg` | footprint | lorc |
+| `hard-frost.svg` | snowflake-2 | lorc |
+| `ui-attack.svg` | broadsword | lorc |
+| `ui-health.svg` | hearts | skoll |
+| `ui-drowsy.svg` | sleepy | lorc |
+
+The game is drawn with [Phaser](https://phaser.io) (MIT).
