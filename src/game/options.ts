@@ -4,6 +4,9 @@ export type Selection =
   | { kind: 'hand'; index: number }
   | { kind: 'lane'; player: 0 | 1; lane: number };
 
+/** One thing that would happen, in a word or two. */
+export interface Chip { text: string; tone: 'harm' | 'good' | 'sleep' | 'plain' }
+
 export interface Options {
   /** Lanes that do something when tapped, keyed `player:lane`. */
   lanes: Map<string, Action>;
@@ -11,6 +14,11 @@ export interface Options {
   spark?: Action;
   walkLeft?: Action;
   walkRight?: Action;
+  /** What each choice would do, by `player:lane`: the lanes to pick from, and the lanes a card with no target would touch. */
+  marks?: Map<string, Chip[]>;
+  touched?: Map<string, Chip[]>;
+  /** What walking left and walking right would set off, for the buttons. */
+  walkSays?: [string[], string[]];
 }
 
 export const laneKey = (player: number, lane: number) => `${player}:${lane}`;

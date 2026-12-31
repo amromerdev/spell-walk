@@ -36,6 +36,8 @@ A browser lane card battler: one player against a bot, or a party with a TV and 
 | `src/ui/components/` | React components. `Board.tsx` the tilted board, `Scene.tsx` its ground, `Standee.tsx` the cut-out pieces, `Portrait.tsx` the four gardeners, `Tv.tsx` the big screen, `Inspect.tsx` full cards up close |
 | `src/ui/table/geometry.ts` | Where the tilted table and everything on it lands on screen |
 | `src/ui/table/prints.ts` | The ground, plants and skyline, drawn as SVG |
+| `src/game/words.ts` | Every word of rules text on a card, written from its data. Never type card text by hand |
+| `src/game/preview.ts` | What each choice would do, found by running it on a copy of the game |
 | `src/game/ready.ts` | Which creatures could walk or Spark, read from the open board only |
 | `src/ui/tutorial/` | The walkthrough. `pages.ts` has the words and scripted demos, `DemoStage.ts` the sandbox they run in |
 | `src/ui/styles/diorama.css`, `hud.css`, `lobby.css` | The board and its pieces; the TV match frame; the TV lobby, sized in `--u` so it fits any window shape |
@@ -73,6 +75,9 @@ Animation rules:
 - Cue animations target `data-` attributes (`data-token`, `data-lane`, `data-card`, `data-deck` and so on). Keep them when changing markup.
 - Tokens and cards are stacked wrappers, one per job: fan position, drag offset, hover lift, cue animation. Do not put two animations on the same element.
 - Only the ground is tilted in 3D. Lanes and pieces are flat boxes placed over it by `geometry.ts`, so screen measurements stay true. Never put a piece inside `.plane`, and change the tilt only in `TILTS`.
+- To add a card: add it to `cards.json`, add `public/icons/<id>.svg` with a row in `CREDITS.md`, and run `python3 scripts/cut-standees.py` if it stands on the board. Its text, preview and hand summary make themselves. A new kind of effect also needs a phrase in `words.ts`, a chip in `preview.ts`, and an event, cue and animation.
+- `attackOf` needs the lane opposite, because buildings there can change it.
+- Creatures are arches, spells are scrolls, buildings are stone blocks. Keep it that way everywhere a card face appears.
 - On the board a card is a standee, never a card frame. Card frames are for the hand, dragging, the card being played, and `Inspect`.
 - The TV is `passive`: anything it shows must come from the open board, never from a hand.
 - A lane is the tap and drop target. Tokens inside it ignore the pointer, so targets never move with an animation.

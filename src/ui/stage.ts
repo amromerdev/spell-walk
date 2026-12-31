@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom';
 import { audio } from '../audio/manager';
 import { isLegal, legalActions, type Action, type GameState, type PlayerId } from '../engine';
 import { Match } from '../game/match';
+import { withPreviews } from '../game/preview';
 import { laneKey, optionsFor, type Options, type Selection } from '../game/options';
 import { clock } from './fx/clock';
 import { applyCue, toCues, type Cue } from './fx/cues';
@@ -80,7 +81,7 @@ export abstract class Stage {
 
   protected optionsNow(selection: Selection | null): Options {
     const state = this.free ? this.rules() : null;
-    return state ? optionsFor(state, selection) : NOTHING;
+    return state ? withPreviews(state, optionsFor(state, selection)) : NOTHING;
   }
 
   protected settleInput(): void {

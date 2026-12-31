@@ -9,10 +9,10 @@ import { blankGame, put } from './helpers';
 const end = { type: 'endTurn' } as const;
 
 describe('cards', () => {
-  it('has 20 cards with unique ids and a 40-card starter deck', () => {
-    expect(CARDS).toHaveLength(20);
-    expect(new Set(CARDS.map((c) => c.id)).size).toBe(20);
-    expect(starterDeck()).toHaveLength(40);
+  it('has 32 cards with unique ids and a 64-card starter deck', () => {
+    expect(CARDS).toHaveLength(32);
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(32);
+    expect(starterDeck()).toHaveLength(64);
   });
   it('names a target whenever an effect needs one', () => {
     for (const card of CARDS) {
@@ -80,10 +80,10 @@ describe('walking', () => {
   it('moves one lane, once per turn, and loses the home bonus', () => {
     const s = blankGame();
     put(s, 0, 0, 'turnip-brute');
-    expect(attackOf(s.players[0].lanes[0]!)).toBe(3 + RULES.homeAttack);
+    expect(attackOf(s.players[0].lanes[0]!, s.players[1].lanes[0]!)).toBe(3 + RULES.homeAttack);
     expect(() => applyAction(s, { type: 'walk', from: 0, to: 2 })).toThrow(IllegalAction);
     const next = applyAction(s, { type: 'walk', from: 0, to: 1 }).state;
-    expect(attackOf(next.players[0].lanes[1]!)).toBe(3);
+    expect(attackOf(next.players[0].lanes[1]!, next.players[1].lanes[1]!)).toBe(3);
     expect(legalActions(next).some((a) => a.type === 'walk')).toBe(false);
   });
   it('swaps with a friend in the way', () => {
@@ -99,7 +99,7 @@ describe('walking', () => {
     s.players[0].hand = ['midnight-stroll'];
     const next = applyAction(s, { type: 'play', hand: 0, lane: 0 }).state;
     expect(next.players[0].walks).toBe(2);
-    expect(attackOf(next.players[0].lanes[0]!)).toBe(6);
+    expect(attackOf(next.players[0].lanes[0]!, next.players[1].lanes[0]!)).toBe(6);
     expect(applyAction(next, end).state.players[0].lanes[0]!.creature!.boost).toBe(0);
   });
 });
@@ -179,7 +179,7 @@ describe('combat', () => {
     const s = blankGame();
     put(s, 0, 0, 'pane-fox');
     s.players[0].lanes[0]!.building = 'moondial';
-    expect(attackOf(s.players[0].lanes[0]!)).toBe(4);
+    expect(attackOf(s.players[0].lanes[0]!, s.players[1].lanes[0]!)).toBe(4);
   });
   it('ends the match at zero health', () => {
     const s = blankGame();
@@ -215,7 +215,7 @@ describe('whole matches', () => {
       expect(winner).not.toBeNull();
       for (const p of players) {
         const board = p.lanes.reduce((n, l) => n + (l.creature ? 1 : 0) + (l.building ? 1 : 0), 0);
-        expect(p.deck.length + p.hand.length + p.discard.length + board).toBe(40);
+        expect(p.deck.length + p.hand.length + p.discard.length + board).toBe(64);
       }
     }
   });

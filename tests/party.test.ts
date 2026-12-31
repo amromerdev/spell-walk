@@ -79,7 +79,7 @@ describe('2v2 seating', () => {
         const cards = seatsIn('2v2').filter((s) => teamOf(s) === team).map((s) => packOf(end, s));
         const held = cards.reduce((n, p) => n + p.deck.length + p.hand.length, 0);
         const board = end.game.players[team].lanes.reduce((n, l) => n + (l.creature ? 1 : 0) + (l.building ? 1 : 0), 0);
-        expect(held + board + end.game.players[team].discard.length).toBe(80);
+        expect(held + board + end.game.players[team].discard.length).toBe(128);
       }
     }
   });

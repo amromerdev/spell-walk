@@ -51,6 +51,8 @@ function flash(el: El): void {
   setTimeout(() => el.classList.remove('is-hit'), 150);
 }
 
+const ABILITY_NAME = { walk: 'On walk!', walkIn: 'Walk-in!', death: 'On death!', deathHere: 'Death here!' } as const;
+
 let burstCount = 0;
 
 /** Looks past any tutorial demo, which has pieces with the same names as the live board. */
@@ -375,7 +377,8 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
         const struck = hit.player === cue.player ? attacker : defender;
         const r = hit.player === cue.player ? from : to;
         if (hit.player !== cue.player) flash(struck);
-        floater(r && { x: mid(r).x, y: mid(r).y }, `-${hit.amount}`, 'harm');
+        floater(r && { x: mid(r).x, y: mid(r).y }, hit.blocked ? 'Blocked' : `-${hit.amount}`, hit.blocked ? 'sleep' : 'harm');
+        if (hit.blocked) audio.play('shieldBreak');
       }
       if (cue.face > 0) gardenerHit(foe, `-${cue.face}`);
       await new Promise((done) => setTimeout(done, clock.hitStop()));
@@ -409,6 +412,43 @@ export async function playCue(cue: Cue, ctx: PlayContext): Promise<void> {
       void move(part, { scale: [1, 1.5, 1] }, 320, BACK);
       floater(r && { x: mid(r).x, y: r.top - 4 }, cue.type === 'CREATURE_HEALED' ? `+${cue.amount}` : `+${cue.amount} attack`, cue.type === 'CREATURE_HEALED' ? 'good' : 'lantern');
       await clock.wait(220);
+      break;
+    }
+
+    case 'CREATURE_SHIELDED':
+    case 'SHIELD_BROKEN':
+    case 'CREATURE_WOKE': {
+      const uid = uidAt(ctx.view(), cue.player, cue.lane);
+      const r = rectOf(tokenPart(uid, 'stamp'));
+      const at = r && { x: mid(r).x, y: r.top + r.height * 0.3 };
+      ctx.commit(cue);
+      if (cue.type === 'CREATURE_SHIELDED') {
+        audio.play('shield');
+        void move(tokenPart(uid, 'shield'), { scale: [0.4, 1.12, 1], opacity: [0, 1, 1] }, 340, BACK);
+        floater(at, 'Shield', 'sleep');
+      } else if (cue.type === 'SHIELD_BROKEN') {
+        audio.play('shieldBreak');
+        burst(at, 'hit', (r?.width ?? 80) * 1.1);
+        floater(at, 'Blocked', 'sleep');
+      } else {
+        audio.play('boost');
+        void move(body(uid), { y: [0, -(r?.height ?? 60) * 0.12, 0], scaleY: [0.94, 1.08, 1] }, 340);
+        floater(at, 'Awake', 'lantern');
+      }
+      await clock.wait(280);
+      break;
+    }
+
+    case 'ABILITY': {
+      ctx.commit(cue);
+      const building = cue.trigger === 'walkIn' || cue.trigger === 'deathHere';
+      const el = building ? q(`[data-lane="${cue.player}:${cue.lane}"] [data-building]`) : body(uidAt(ctx.view(), cue.player, cue.lane));
+      const r = rectOf(el) ?? rectOf(lane(cue.player, cue.lane));
+      audio.play(building ? 'gate' : 'spark');
+      burst(r && { x: mid(r).x, y: r.top + r.height * 0.4 }, 'spark', building ? 60 : (r?.width ?? 80) * 1.3);
+      floater(r && { x: mid(r).x, y: r.top }, ABILITY_NAME[cue.trigger], 'lantern');
+      await move(el, { scale: [1, 1.18, 1] }, 260);
+      await clock.wait(clock.reduced ? 260 : 120);
       break;
     }
 

@@ -161,6 +161,7 @@ export class PartyStage extends Stage {
       case 'CARD_RESOLVED': return `${who} played ${getCard(cue.cardId).name}`;
       case 'CARD_BURNED': return `${who}'s hand is full`;
       case 'SPARK_USED': return `${getCard(cue.cardId).name} Sparked`;
+      case 'ABILITY': return `${getCard(cue.cardId).name}: ${{ walk: 'on walk', walkIn: 'walk-in', death: 'on death', deathHere: 'death here' }[cue.trigger]}`;
       case 'BUILDING_WORKED': return `${team}: ${getCard(cue.cardId).name}`;
       case 'CREATURE_FELL': return `${team}'s ${getCard(cue.cardId).name} fell`;
       case 'COMBAT_STRIKE': return cue.face > 0 ? `${this.snapshot.party?.sides[cue.player === 0 ? 1 : 0]} took ${cue.face}` : null;

@@ -32,10 +32,15 @@ export type CueBody =
   | { type: 'CREATURE_WALKED'; player: PlayerId; from: number; to: number; shoved: boolean }
   | { type: 'SPARK_USED'; player: PlayerId; lane: number; cardId: string }
   /** One lane's attack. `hits` are creatures hurt in the exchange; `face` is damage to the other gardener. */
-  | { type: 'COMBAT_STRIKE'; player: PlayerId; lane: number; amount: number; hits: { player: PlayerId; lane: number; amount: number }[]; face: number }
+  | { type: 'COMBAT_STRIKE'; player: PlayerId; lane: number; amount: number; hits: { player: PlayerId; lane: number; amount: number; blocked?: boolean }[]; face: number }
   | { type: 'CREATURE_HURT'; player: PlayerId; lane: number; amount: number }
   | { type: 'CREATURE_HEALED'; player: PlayerId; lane: number; amount: number }
   | { type: 'CREATURE_BOOSTED'; player: PlayerId; lane: number; amount: number }
+  | { type: 'CREATURE_SHIELDED'; player: PlayerId; lane: number }
+  | { type: 'SHIELD_BROKEN'; player: PlayerId; lane: number }
+  | { type: 'CREATURE_WOKE'; player: PlayerId; lane: number }
+  /** A card's own ability goes off. What it does follows as further cues. */
+  | { type: 'ABILITY'; player: PlayerId; lane: number; cardId: string; trigger: 'walk' | 'death' | 'walkIn' | 'deathHere' }
   | { type: 'CREATURE_FELL'; player: PlayerId; lane: number; cardId: string }
   | { type: 'GARDENER_HURT'; player: PlayerId; amount: number; reason: 'combat' | 'effect' | 'fatigue' }
   | { type: 'GARDENER_HEALED'; player: PlayerId; amount: number }
@@ -72,7 +77,9 @@ export function toCues(
         dawn.lane = works.lane;
         cues.push({ type: 'BUILDING_WORKED', player: dawn.player, ...works });
       }
-      if (e.type === 'cardDrawn' || e.type === 'cardBurned' || e.type === 'playerDamaged') dawn = null;
+      // Dawn ends with the turn's own draw. A card drawn by something falling at dawn is not that.
+      const early = events[i - 1]?.type === 'triggered';
+      if (!early && (e.type === 'cardDrawn' || e.type === 'cardBurned' || e.type === 'playerDamaged')) dawn = null;
     }
     switch (e.type) {
       case 'turnStarted':
@@ -101,6 +108,8 @@ export function toCues(
         for (let next = events[i + 1]; next; next = events[i + 1]) {
           if (next.type === 'creatureDamaged' && next.lane === e.lane && strike.hits.length < 2) {
             strike.hits.push({ player: next.player, lane: next.lane, amount: next.amount });
+          } else if (next.type === 'shieldBroken' && next.lane === e.lane && strike.hits.length < 2) {
+            strike.hits.push({ player: next.player, lane: next.lane, amount: 0, blocked: true });
           } else if (next.type === 'playerDamaged' && next.reason === 'combat' && !e.blocked && strike.face === 0) {
             strike.face = next.amount;
           } else break;
@@ -113,6 +122,10 @@ export function toCues(
       case 'creatureHealed': cues.push({ type: 'CREATURE_HEALED', player: e.player, lane: e.lane, amount: e.amount }); break;
       case 'creatureBoosted': cues.push({ type: 'CREATURE_BOOSTED', player: e.player, lane: e.lane, amount: e.amount }); break;
       case 'creatureDrowsy': cues.push({ type: 'ATTACK_WAIT', player: e.player, lane: e.lane, fresh: false }); break;
+      case 'creatureShielded': cues.push({ type: 'CREATURE_SHIELDED', player: e.player, lane: e.lane }); break;
+      case 'shieldBroken': cues.push({ type: 'SHIELD_BROKEN', player: e.player, lane: e.lane }); break;
+      case 'creatureWoke': cues.push({ type: 'CREATURE_WOKE', player: e.player, lane: e.lane }); break;
+      case 'triggered': cues.push({ type: 'ABILITY', player: e.player, lane: e.lane, cardId: e.cardId, trigger: e.trigger }); break;
       case 'creatureDied': cues.push({ type: 'CREATURE_FELL', player: e.player, lane: e.lane, cardId: e.cardId }); break;
       case 'playerDamaged': cues.push({ type: 'GARDENER_HURT', player: e.player, amount: e.amount, reason: e.reason }); break;
       case 'playerHealed': cues.push({ type: 'GARDENER_HEALED', player: e.player, amount: e.amount }); break;
@@ -134,7 +147,11 @@ export function toCues(
 
 /** The building that caused an event at the start of a turn, if one did. */
 function buildingBehind(state: GameState, dawn: { player: PlayerId; lane: number }, e: GameEvent): { lane: number; cardId: string } | null {
-  if (e.type !== 'creatureHealed' && e.type !== 'creatureDamaged' && e.type !== 'playerHealed') return null;
+  // At dawn buildings heal their own side and hurt the other. Anything else is a creature's last words.
+  if (e.type !== 'creatureHealed' && e.type !== 'playerHealed' && e.type !== 'creatureDamaged' && e.type !== 'shieldBroken') return null;
+  const works = e.type === 'creatureHealed' || e.type === 'playerHealed' ? e.player === dawn.player
+    : e.player !== dawn.player;
+  if (!works) return null;
   const { lanes } = state.players[dawn.player];
   // Buildings work from left to right, and each one here has a single effect.
   const lane = 'lane' in e ? e.lane : lanes.findIndex((l, i) => {
@@ -190,7 +207,7 @@ export function applyCue(previous: BoardView, cue: Cue): BoardView {
       break;
     case 'CREATURE_PLANTED':
       side.lanes[cue.lane]!.creature =
-        { uid: view.nextUid++, cardId: cue.cardId, damage: 0, boost: 0, drowsy: true, sparked: false };
+        { uid: view.nextUid++, cardId: cue.cardId, damage: 0, boost: 0, drowsy: true, sparked: false, shield: false };
       break;
     case 'BUILDING_RAISED': side.lanes[cue.lane]!.building = cue.cardId; break;
     case 'BUILDING_WORKED': break;
@@ -205,13 +222,18 @@ export function applyCue(previous: BoardView, cue: Cue): BoardView {
     case 'COMBAT_STRIKE':
       for (const hit of cue.hits) {
         const struck = view.sides[hit.player].lanes[hit.lane]!.creature;
-        if (struck) struck.damage += hit.amount;
+        if (struck && hit.blocked) struck.shield = false;
+        else if (struck) struck.damage += hit.amount;
       }
       view.sides[other(cue.player)].health -= cue.face;
       break;
     case 'CREATURE_HURT': if (creature) creature.damage += cue.amount; break;
     case 'CREATURE_HEALED': if (creature) creature.damage -= cue.amount; break;
     case 'CREATURE_BOOSTED': if (creature) creature.boost += cue.amount; break;
+    case 'CREATURE_SHIELDED': if (creature) creature.shield = true; break;
+    case 'SHIELD_BROKEN': if (creature) creature.shield = false; break;
+    case 'CREATURE_WOKE': if (creature) creature.drowsy = false; break;
+    case 'ABILITY': break;
     case 'CREATURE_FELL': side.lanes[cue.lane]!.creature = null; break;
     case 'GARDENER_HURT': side.health -= cue.amount; break;
     case 'GARDENER_HEALED': side.health += cue.amount; break;

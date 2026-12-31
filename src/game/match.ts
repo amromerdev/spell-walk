@@ -46,6 +46,7 @@ function describe(e: GameEvent): string | null {
     case 'cardPlayed': return `${who} played ${name}`;
     case 'cardBurned': return you ? `Hand full: ${name} discarded` : 'Rival\'s hand is full';
     case 'sparked': return `${you ? 'Your' : 'Rival\'s'} ${name} Sparked`;
+    case 'triggered': return `${you ? 'Your' : 'Rival\'s'} ${name}: ${{ walk: 'on walk', walkIn: 'walk-in', death: 'on death', deathHere: 'death here' }[e.trigger]}`;
     case 'creatureDied': return `${you ? 'Your' : 'Rival\'s'} ${name} fell`;
     case 'playerDamaged': return `${who} took ${e.amount}${e.reason === 'fatigue' ? ' (empty deck)' : ''}`;
     case 'playerHealed': return `${who} gained ${e.amount} health`;

@@ -29,6 +29,10 @@ export const SFX = {
   heal: (c, o, t) => { notes(c, o, t, [66, 69, 74], 0.07, 0.22, 0.6); },
   fall: (c, o, t) => { tone(c, o, { t, from: 330, to: 82, type: 'triangle', gain: 0.34, attack: 0.01, decay: 0.42 }); noise(c, o, { t: t + 0.24, filter: 'lowpass', from: 700, to: 160, gain: 0.4, decay: 0.24 }); },
 
+  shield: (c, o, t) => { tone(c, o, { t, from: midi(74), gain: 0.22, decay: 0.7 }); tone(c, o, { t: t + 0.05, from: midi(81), gain: 0.18, decay: 0.8 }); tone(c, o, { t: t + 0.05, from: midi(93), gain: 0.06, decay: 0.4 }); }, // a glass dome set down
+  shieldBreak: (c, o, t) => { [0, 0.03, 0.05, 0.09, 0.14].forEach((d, i) => tone(c, o, { t: t + d, from: 1700 + ((i * 911) % 1900), gain: 0.16, decay: 0.12 })); noise(c, o, { t, filter: 'highpass', from: 4200, gain: 0.4, attack: 0.002, decay: 0.14 }); },
+  gate: (c, o, t) => { tone(c, o, { t, from: 330, to: 220, type: 'triangle', gain: 0.4, decay: 0.09 }); tone(c, o, { t: t + 0.09, from: 440, to: 300, type: 'triangle', gain: 0.34, decay: 0.12 }); noise(c, o, { t, filter: 'bandpass', from: 900, to: 1700, q: 2, gain: 0.3, decay: 0.1 }); }, // a wooden latch
+
   // Combat
   lunge: (c, o, t) => { noise(c, o, { t, filter: 'bandpass', from: 380, to: 2300, q: 1.3, gain: 0.95, attack: 0.09, decay: 0.08 }); },
   impact: (c, o, t) => { tone(c, o, { t, from: 210, to: 46, gain: 0.75, decay: 0.2 }); noise(c, o, { t, filter: 'lowpass', from: 3400, to: 240, gain: 0.75, attack: 0.002, decay: 0.12 }); tone(c, o, { t, from: 640, to: 300, type: 'square', gain: 0.1, decay: 0.04 }); },

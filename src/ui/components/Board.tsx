@@ -7,7 +7,7 @@ import { inspect } from '../inspect';
 import { isMyMove, type Snapshot, type Stage } from '../stage';
 import { tableFor, TILTS, type Box, type TiltName } from '../table/geometry';
 import { useDragTap } from '../useDragTap';
-import { CardFace, TERRAIN_NAME } from './CardFace';
+import { CardFace, TERRAIN_NAME, toneOf } from './CardFace';
 import { cx, Glyph } from './Lino';
 import { Ground, Horizon, Sprigs } from './Scene';
 import { Cast, Figure } from './Standee';
@@ -17,26 +17,28 @@ const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
 const place = (box: Box): CSSProperties => ({ left: pct(box.left), top: pct(box.top), width: pct(box.width), height: pct(box.height) });
 
 /** A creature standing on its plot: the cut-out, its name on the base, and its numbers. */
-function Token({ lane, ready, x, y }: { lane: Lane; ready: Ready | null; x: ReturnType<typeof useDragTap>['x']; y: ReturnType<typeof useDragTap>['y'] }) {
+function Token({ lane, opposite, ready, x, y }: { lane: Lane; opposite: Lane; ready: Ready | null; x: ReturnType<typeof useDragTap>['x']; y: ReturnType<typeof useDragTap>['y'] }) {
   const creature = lane.creature!;
   const card = getCreature(creature.cardId);
   const home = card.terrain === lane.terrain;
   return (
-    <div className={cx('token', `t-${card.terrain}`, creature.drowsy && 'is-waiting', creature.sparked && 'is-spent')} data-token={creature.uid}>
+    <div className={cx('token', `t-${card.terrain}`, creature.drowsy && 'is-waiting', creature.sparked && 'is-spent', creature.shield && 'is-shielded')} data-token={creature.uid}>
       <motion.div className="token-drag" style={{ x, y }}>
         <Cast id={card.id} />
         <div className="token-body" data-token-body>
           <div className="stand" data-stamp><Figure id={card.id} /></div>
+          {creature.shield && <span className="dome" data-shield />}
           <span className="token-name">{card.name}</span>
           <span className={cx('badge atk', creature.boost > 0 && 'is-up')} data-atk>
-            <Glyph id="ui-attack" />{attackOf(lane)}
+            <Glyph id="ui-attack" />{attackOf(lane, opposite)}
             {home && <i className="home"><Glyph id="ui-plant" /></i>}
           </span>
           <span className={cx('badge hp', creature.damage > 0 && 'is-hurt')} data-hp>
             <Glyph id="ui-health" />{healthOf(creature)}
           </span>
           <span className="tags">
-            {creature.drowsy && <span className="tag zz" data-zz><Glyph id="ui-drowsy" /><em>Drowsy</em></span>}
+            {creature.drowsy && <span className="tag zz" data-zz aria-label="Drowsy"><b>Zz</b><em>Drowsy</em></span>}
+            {creature.shield && <span className="tag shield" aria-label="Shield"><Glyph id="ui-shield" /><em>Shield</em></span>}
             {creature.sparked && !creature.drowsy && <span className="tag spent"><Glyph id="ui-spark" /><em>Sparked</em></span>}
             {creature.damage > 0 && <span className="tag wound" aria-label={`${creature.damage} damage taken`}>-{creature.damage}</span>}
           </span>
@@ -68,10 +70,17 @@ function usePeek(on: boolean) {
   };
 }
 
+/** Something is being aimed, so lanes that are no use for it step back. */
+const isAiming = ({ selection, options }: Snapshot): boolean => {
+  if (selection?.kind === 'hand') return options.lanes.size > 0 || !!options.touched?.size;
+  return [...options.lanes.values()].some((a) => a.type === 'spark') || !!options.touched?.size;
+};
+
 function LaneCell({ player, index, box, snap, stage, passive, ready }: {
   player: PlayerId; index: number; box: Box; snap: Snapshot; stage: Stage; passive: boolean; ready: Ready | null;
 }) {
   const lane = snap.view.sides[player].lanes[index]!;
+  const opposite = snap.view.sides[player === 0 ? 1 : 0].lanes[index]!;
   const key = laneKey(player, index);
   const action = snap.options.lanes.get(key);
   const sel = snap.selection;
@@ -83,7 +92,7 @@ function LaneCell({ player, index, box, snap, stage, passive, ready }: {
     onDragStart: () => stage.select({ kind: 'lane', player: 0, lane: index }),
     onDrop: (x, y) => stage.dropToken(index, x, y),
   });
-  const { peek, bind } = usePeek(cards.length > 0 && !snap.busy && !drag.dragging);
+  const { peek, bind } = usePeek(cards.length > 0 && !snap.busy && !drag.dragging && !snap.selection);
 
   let mark: { glyph: string; label: string } | null = null;
   if (action?.type === 'walk') mark = { glyph: 'ui-walk', label: 'Walk' };
@@ -95,25 +104,34 @@ function LaneCell({ player, index, box, snap, stage, passive, ready }: {
     else mark = { glyph: 'ui-building', label: lane.building ? 'Replace' : 'Build' };
   }
 
+  const chips = snap.options.marks?.get(key);
+  const touched = snap.options.touched?.get(key);
+  const aiming = isAiming(snap);
+
   const what = lane.creature ? getCard(lane.creature.cardId).name : 'empty';
   // On the TV a piece is only something to look at, and an empty plot not even that.
   const role = passive && cards.length === 0 ? { role: 'img' } : { role: 'button', tabIndex: 0, ...drag.bind };
   return (
     <div
-      className={cx('lane', `t-${lane.terrain}`, selected && 'is-selected', mark && 'is-target', lane.creature && 'has-creature', lane.building && 'has-building', drag.dragging && 'is-lifted', peek && 'is-peeked')}
+      className={cx('lane', `t-${lane.terrain}`, selected && 'is-selected', mark && 'is-target', !mark && touched && 'is-touched', aiming && !mark && !touched && !selected && 'is-dimmed', lane.creature && 'has-creature', lane.building && 'has-building', drag.dragging && 'is-lifted', peek && 'is-peeked')}
       data-lane={key}
       style={{ ...place(box), '--out': index - 1.5 } as CSSProperties}
-      aria-label={`${snap.party ? `${snap.party.sides[player]},` : player === 0 ? 'Your' : 'Rival'} ${TERRAIN_NAME[lane.terrain]} lane, ${what}${mark ? `. ${mark.label} here` : ''}`}
+      aria-label={`${snap.party ? `${snap.party.sides[player]},` : player === 0 ? 'Your' : 'Rival'} ${TERRAIN_NAME[lane.terrain]} lane, ${what}${mark ? `. ${mark.label} here${chips ? `: ${chips.map((c) => c.text).join(', ')}` : ''}` : ''}`}
       {...role}
       {...bind}
     >
       <Sprigs terrain={lane.terrain} seed={player * 8 + index * 2} />
       <span className="terrain-tag"><Glyph id={`t-${lane.terrain}`} /><b>{TERRAIN_NAME[lane.terrain]}</b></span>
       {lane.building && (
-        <span className="bld k-building" data-building><Figure id={lane.building} /><b>{getCard(lane.building).name}</b></span>
+        <span className={cx('bld', toneOf(getCard(lane.building)))} data-building><Figure id={lane.building} /><b>{getCard(lane.building).name}</b></span>
       )}
-      {lane.creature && <Token key={lane.creature.uid} lane={lane} ready={sel ? null : ready} x={drag.x} y={drag.y} />}
-      {mark && <span className="mark"><Glyph id={mark.glyph} />{mark.label}</span>}
+      {lane.creature && <Token key={lane.creature.uid} lane={lane} opposite={opposite} ready={sel ? null : ready} x={drag.x} y={drag.y} />}
+      {(mark ? chips : touched) && (
+        <span className={cx('mark', !mark && 'is-soft')}>
+          {mark && <Glyph id={mark.glyph} />}
+          {(mark ? chips : touched)!.map((chip, i) => <b key={i} className={`tone-${chip.tone}`}>{chip.text}</b>)}
+        </span>
+      )}
       {peek && (
         <span className={cx('peek', index < 2 ? 'to-right' : 'to-left', player === 0 ? 'is-low' : 'is-high')}>
           {cards.map((id) => <span className="peek-card" key={id}><CardFace id={id} big /></span>)}
@@ -134,8 +152,8 @@ function Path({ snap, table }: { snap: Snapshot; table: ReturnType<typeof tableF
         const mine = view.sides[0].lanes[i]!;
         return (
           <div className="path-col" key={i} style={{ left: pct(x) }}>
-            {awake(theirs) && <span className={cx('intent', view.active !== 1 && 'is-later')} title="Attack from the far garden">▼{attackOf(theirs)}</span>}
-            {awake(mine) && <span className={cx('intent', view.active !== 0 && 'is-later')} title="Attack from the near garden">▲{attackOf(mine)}</span>}
+            {awake(theirs) && <span className={cx('intent', view.active !== 1 && 'is-later')} title="Attack from the far garden">▼{attackOf(theirs, mine)}</span>}
+            {awake(mine) && <span className={cx('intent', view.active !== 0 && 'is-later')} title="Attack from the near garden">▲{attackOf(mine, theirs)}</span>}
           </div>
         );
       })}
@@ -166,8 +184,10 @@ export function Field({ snap, stage, children, passive = false, tilt = 'hand' }:
       <Horizon table={table} />
       <Ground table={table} tilt={TILTS[tilt]} terrains={terrains} lit={(player, i) => {
         if (options.lanes.has(laneKey(player, i))) return 'is-target';
+        if (options.touched?.has(laneKey(player, i))) return 'is-touched';
         const sel = snap.selection;
-        return sel?.kind === 'lane' && sel.player === player && sel.lane === i && 'is-selected';
+        if (sel?.kind === 'lane' && sel.player === player && sel.lane === i) return 'is-selected';
+        return isAiming(snap) && 'is-dimmed';
       }} />
       <div className="apron" aria-hidden="true" />
       {both && row(1)}

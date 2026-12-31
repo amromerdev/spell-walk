@@ -16,7 +16,10 @@ export function getCreature(id: string): CreatureCard {
   return card;
 }
 
-/** Two copies of every card: 40 cards. */
+/**
+ * Three of every creature, one of every spell and building: 64 cards. Of the
+ * mixes tried, this one is the fairest to whoever goes first.
+ */
 export function starterDeck(): string[] {
-  return CARDS.flatMap((c) => [c.id, c.id]);
+  return CARDS.flatMap((c) => (c.type === 'creature' ? [c.id, c.id, c.id] : [c.id]));
 }

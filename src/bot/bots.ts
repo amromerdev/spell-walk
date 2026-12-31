@@ -54,11 +54,14 @@ function side(state: GameState, player: PlayerId): number {
     // Buildings pay out every turn, which one move of lookahead cannot see.
     if (lane.building) score += BUILDING_VALUE;
     if (!lane.creature) return;
-    const attack = attackOf(lane) - lane.creature.boost;
+    const across = state.players[other(player)].lanes[i]!;
+    const attack = Math.max(0, attackOf(lane, across) - lane.creature.boost);
     score += 1 + attack * 1.2 + healthOf(lane.creature) * 0.8;
     if (lane.creature.drowsy) score -= attack * 0.8;
     // An unopposed creature threatens the gardener directly.
-    if (!state.players[other(player)].lanes[i]!.creature) score += attack * 0.5;
+    if (!across.creature) score += attack * 0.5;
+    // A shield is worth about one hit.
+    if (lane.creature.shield) score += 1.6;
   });
   return score;
 }

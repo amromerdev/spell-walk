@@ -14,6 +14,12 @@ export type Effect =
   | { op: 'boost'; who: Who; amount: number }
   | { op: 'drowse'; who: Who }
   | { op: 'shove'; who: Who }
+  /** Moves a creature one lane left (right, from the first lane), trading places with anyone there. */
+  | { op: 'swap'; who: Who }
+  /** The next damage it would take is ignored. */
+  | { op: 'shield'; who: Who }
+  /** Ends drowsiness at once. */
+  | { op: 'wake'; who: Who }
   | { op: 'damagePlayer'; amount: number }
   | { op: 'healPlayer'; amount: number }
   | { op: 'draw'; amount: number }
@@ -23,21 +29,28 @@ interface CardBase {
   id: string;
   name: string;
   cost: number;
-  text: string;
   effects: Effect[];
+  /** Spells and buildings: the garden family it belongs to. Only a colour; it does not limit where the card goes. */
+  terrain?: Terrain;
 }
-/** A creature's `effects` are its Spark. */
+/** A creature's `effects` are its Spark. With none, it cannot Spark. */
 export interface CreatureCard extends CardBase {
   type: 'creature';
   terrain: Terrain;
   attack: number;
   health: number;
   target: TargetKind;
+  /** Happens each time it takes a walk, in the lane it arrives in. Being shoved or swapped is not a walk. */
+  onWalk?: Effect[];
+  /** Happens as it falls, from the lane it fell in. */
+  onDeath?: Effect[];
 }
 export interface BuildingCard extends CardBase {
   type: 'building';
-  trigger?: 'turnStart';
-  aura?: { attack: number };
+  /** When `effects` happen: at dawn, when a friend walks into this lane, or when a friend falls in it. */
+  trigger?: 'turnStart' | 'walkIn' | 'deathHere';
+  /** Always on: attack for the friend in this lane, or for the creature opposite. */
+  aura?: { attack?: number; opposite?: number };
 }
 export interface SpellCard extends CardBase {
   type: 'spell';
@@ -55,6 +68,8 @@ export interface Creature {
   drowsy: boolean;
   /** Used its Spark this turn, so it will not attack. */
   sparked: boolean;
+  /** Ignores the next damage it would take, then breaks. */
+  shield?: boolean;
 }
 export interface Lane {
   terrain: Terrain;
@@ -106,6 +121,12 @@ export type GameEvent =
   | { type: 'creatureHealed'; player: PlayerId; lane: number; amount: number }
   | { type: 'creatureBoosted'; player: PlayerId; lane: number; amount: number }
   | { type: 'creatureDrowsy'; player: PlayerId; lane: number }
+  | { type: 'creatureShielded'; player: PlayerId; lane: number }
+  /** A shield took the hit instead. */
+  | { type: 'shieldBroken'; player: PlayerId; lane: number }
+  | { type: 'creatureWoke'; player: PlayerId; lane: number }
+  /** A card's own ability went off. What it did follows. Sparks and dawn have their own events. */
+  | { type: 'triggered'; player: PlayerId; lane: number; cardId: string; trigger: 'walk' | 'death' | 'walkIn' | 'deathHere' }
   | { type: 'creatureDied'; player: PlayerId; lane: number; cardId: string }
   | { type: 'playerDamaged'; player: PlayerId; amount: number; reason: 'combat' | 'effect' | 'fatigue' }
   | { type: 'playerHealed'; player: PlayerId; amount: number }

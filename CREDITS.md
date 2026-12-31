@@ -46,6 +46,23 @@ Placeholder icons come from [game-icons.net](https://game-icons.net), licensed u
 | `ui-speed.svg` | fast-forward-button | delapouite |
 | `ui-lobby.svg` | exit-door | delapouite |
 | `ui-almanac.svg` | open-book | lorc |
+| `toad-hopper.svg` | frog-foot | delapouite |
+| `briar-stag.svg` | stag-head | lorc |
+| `spore-runner.svg` | mushrooms-cluster | delapouite |
+| `lantern-moth.svg` | butterfly-flower | delapouite |
+| `sluice-gate.svg` | dam | delapouite |
+| `hedge-snare.svg` | barbed-coil | lorc |
+| `worm-bin.svg` | trash-can | delapouite |
+| `bell-cloche.svg` | ringing-bell | lorc |
+| `ripple-trap.svg` | echo-ripples | lorc |
+| `thorn-lash.svg` | vine-whip | lorc |
+| `nightsoil-surge.svg` | earth-spit | lorc |
+| `sunburst-lens.svg` | magnifying-glass | lorc |
+| `ui-shield.svg` | checked-shield | lorc |
+| `ui-death.svg` | skull-crossed-bones | lorc |
+| `ui-dawn.svg` | sunrise | lorc |
+| `ui-aura.svg` | aura | lorc |
+| `ui-walkin.svg` | open-gate | delapouite |
 
 The board pieces in `public/standees/` are cut from the creature and building icons above, by the same authors and under the same licence. Changes: outlines traced and thickened, holes filled, by `scripts/cut-standees.py`.
 

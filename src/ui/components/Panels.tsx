@@ -4,7 +4,8 @@ import { getCard, RULES, type Action, type PlayerId } from '../../engine';
 import { clock } from '../fx/clock';
 import { inspect } from '../inspect';
 import { isMyMove, type Snapshot, type SoloStage, type Stage } from '../stage';
-import { CardBack, CardFace, TERRAIN_NAME } from './CardFace';
+import { textOf } from '../../game/words';
+import { CardBack, CardFace, kindOf, Rules, toneOf } from './CardFace';
 import { cx, Glyph, Lino } from './Lino';
 import { Portrait } from './Portrait';
 import { Tutorial, tutorialSeen } from '../tutorial/Tutorial';
@@ -81,15 +82,14 @@ export function Context({ snap, stage }: { snap: Snapshot; stage: Stage }) {
   }
 
   const card = getCard(id);
-  const tone = card.type === 'creature' ? `t-${card.terrain}` : `k-${card.type}`;
-  const kind = card.type === 'creature' ? `${TERRAIN_NAME[card.terrain]} creature` : card.type === 'building' ? 'Building, any lane' : 'Spell';
   const creature = lane?.creature;
   const notes: string[] = [];
   if (creature && lane) {
     if (card.type === 'creature' && lane.terrain === card.terrain) notes.push('At home: +1 attack.');
     if (creature.drowsy) notes.push('Drowsy: cannot attack or Spark this turn.');
     else if (creature.sparked) notes.push('Sparked: will not attack this turn.');
-    if (lane.building) notes.push(`${getCard(lane.building).name}: ${getCard(lane.building).text}`);
+    if (creature.shield) notes.push('Shield: ignores the next damage.');
+    if (lane.building) notes.push(`${getCard(lane.building).name}. ${textOf(lane.building)}`);
   }
 
   let hint = '';
@@ -106,29 +106,29 @@ export function Context({ snap, stage }: { snap: Snapshot; stage: Stage }) {
     const swap = action?.type === 'walk' && !!view.sides[0].lanes[action.to]?.creature;
     return left ? `${arrow} ${swap ? 'Swap' : 'Walk'}` : `${swap ? 'Swap' : 'Walk'} ${arrow}`;
   };
-  const buttons: { label: string; action: Action; primary?: boolean }[] = [];
-  if (options.walkLeft) buttons.push({ label: walkLabel(options.walkLeft, '◀', true), action: options.walkLeft });
+  const buttons: { label: string; says?: string; action: Action; primary?: boolean }[] = [];
+  if (options.walkLeft) buttons.push({ label: walkLabel(options.walkLeft, '◀', true), says: options.walkSays?.[0].join(' · '), action: options.walkLeft });
   if (options.spark) buttons.push({ label: 'Spark', action: options.spark, primary: true });
   if (options.cast) buttons.push({ label: 'Cast', action: options.cast, primary: true });
-  if (options.walkRight) buttons.push({ label: walkLabel(options.walkRight, '▶', false), action: options.walkRight });
+  if (options.walkRight) buttons.push({ label: walkLabel(options.walkRight, '▶', false), says: options.walkSays?.[1].join(' · '), action: options.walkRight });
 
   return (
-    <Lino seed={501} radius={12} className={cx('panel context', tone)} ink="panel-ink">
+    <Lino seed={501} radius={12} className={cx('panel context', toneOf(card))} ink="panel-ink">
       <div className="context-text">
         <div className="context-head">
           <h2>{card.name}</h2>
           <button className="look" onClick={() => inspect.show(lane ? [lane.creature?.cardId, lane.building].filter((x): x is string => !!x) : [id])}>See card</button>
           <span className="cost">Cost {card.cost}</span>
         </div>
-        <p className="kind"><Glyph id={card.type === 'creature' ? `t-${card.terrain}` : `ui-${card.type}`} />{kind}</p>
-        <p className="rules">{card.text}</p>
+        <p className="kind"><Glyph id={card.type === 'creature' ? `t-${card.terrain}` : `ui-${card.type}`} />{kindOf(card)}</p>
+        <p className="rules"><Rules id={id} /></p>
         {notes.map((note) => <p className="muted note" key={note}>{note}</p>)}
         {hint && <p className="hint">{hint}</p>}
       </div>
       {buttons.length > 0 && (
         <div className="context-actions">
           {buttons.map((b) => (
-            <button key={b.label} className={cx('btn', b.primary && 'primary wide')} onClick={() => stage.perform(b.action)}>{b.label}</button>
+            <button key={b.label} className={cx('btn', b.primary && 'primary wide')} onClick={() => stage.perform(b.action)}>{b.label}{b.says && <small>{b.says}</small>}</button>
           ))}
         </div>
       )}

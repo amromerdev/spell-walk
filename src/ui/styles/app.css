@@ -24,8 +24,8 @@
 .t-glasshouse { --ink: var(--glasshouse); --ink-deep: #1c4850; }
 .t-bramble { --ink: var(--bramble); --ink-deep: #4b2846; }
 .t-pond { --ink: var(--pond); --ink-deep: #213b6a; }
-.k-building { --ink: var(--cream); --ink-deep: var(--night-lit); }
-.k-spell { --ink: var(--lantern); --ink-deep: #5a4a1c; }
+.k-building:not([class*='t-']) { --ink: var(--cream); --ink-deep: var(--night-lit); }
+.k-spell:not([class*='t-']) { --ink: var(--lantern); --ink-deep: #5a4a1c; }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
@@ -121,26 +121,65 @@ img { display: block; }
 
 /* ---------------------------------------------------------------- cards */
 
-.card { width: 100%; height: 100%; container-type: size; --gap-ink: #c9bb97; --gap-w: 1.5px; }
+.card { width: 100%; height: 100%; container-type: size; --gap-ink: #9c8a5f; --gap-w: 2%; --paper: var(--cream); }
+/* Three outlines, three papers: an arch, a parchment scroll with a wax seal, a cut stone. */
+.card.k-spell { --paper: #f4dfae; --gap-ink: #a8762f; }
+.card.k-building { --paper: #cfd3c6; --gap-ink: #5d6a63; }
+.card.k-spell:not([class*='t-']) { --ink: var(--lantern); }
+.card.k-building:not([class*='t-']) { --ink: #dfe6da; }
 .card-paper {
   display: flex; flex-direction: column; align-items: center; gap: 2.5cqw; padding: 5cqw 5cqw 4.5cqw;
-  color: var(--night); background: var(--tx-speck-night), var(--tx-gouge-faint), var(--cream);
+  color: var(--night); background: var(--tx-speck-night), var(--tx-gouge-faint), var(--paper);
 }
+.k-creature > .card-paper { padding-top: 9cqw; }
+.k-spell > .card-paper { padding: 15cqw 9cqw 15cqw; }
+.k-building > .card-paper { padding: 7cqw 7cqw 6cqw; }
 .card-cost {
-  position: absolute; z-index: 2; top: 2.5cqw; left: 2.5cqw; width: 23cqw; height: 23cqw; border-radius: 50%;
+  position: absolute; z-index: 2; top: 8cqw; left: 3.5cqw; width: 23cqw; height: 23cqw; border-radius: 50%;
   font: 400 15cqw/23cqw var(--display); text-align: center; color: var(--lantern); background: var(--night); box-shadow: 0 0 0 1.6cqw var(--cream);
 }
 .card-kind {
-  position: absolute; z-index: 2; top: 3cqw; right: calc((1 - var(--vis, 1)) * 100% + 3cqw); display: grid; place-items: center; width: 19cqw; height: 19cqw; border-radius: 30%;
+  position: absolute; z-index: 2; top: 9cqw; right: calc((1 - var(--vis, 1)) * 100% + 4.5cqw); display: grid; place-items: center; width: 19cqw; height: 19cqw; border-radius: 30%;
   font-size: 13cqw; color: var(--ink); background: var(--night); box-shadow: 0 0 0 1.4cqw var(--cream);
 }
-.card-art { width: 100%; flex: 0 0 47cqh; --gap-ink: var(--night); --gap-w: 1px; }
+.k-spell .card-cost { top: 4cqw; left: 6.5cqw; width: 27cqw; height: 27cqw; line-height: 27cqw; border-radius: 0; color: #ffe9e4; background: var(--rosehip-deep); box-shadow: none; }
+.k-spell .card-kind { top: 13cqw; right: calc((1 - var(--vis, 1)) * 100% + 10cqw); }
+.k-building .card-cost { top: 3.5cqw; border-radius: 12%; background: #2c3733; }
+.k-building .card-kind { top: 4.5cqw; border-radius: 8%; }
+.k-creature > .card-paper > .card-art { border-radius: 40% 40% 6% 6% / 22% 22% 4% 4%; overflow: hidden; }
+.card-art { width: 100%; flex: 0 0 43cqh; --gap-ink: var(--night); --gap-w: 1px; }
 .card-art-ink { display: grid; place-items: center; color: var(--night); background: var(--tx-speck-cream), var(--tx-gouge-night), var(--ink); }
 .card-art-ink > * { translate: calc((var(--vis, 1) - 1) * 50cqw) 0; }
 .card-art-ink .glyph { font-size: 34cqh; }
-.k-building .card-art-ink { color: var(--cream); background: var(--tx-gouge-cream), var(--night-lit); }
+.k-building .card-art-ink { color: var(--ink); background: var(--tx-gouge-cream), #2c3733; }
+.k-spell .card-art { flex-basis: 34cqh; }
+.k-spell .card-art-ink .glyph { font-size: 28cqh; }
 .card-name { flex: 1; width: calc(var(--vis, 1) * 100%); align-self: flex-start; display: grid; place-items: center; font: 700 clamp(10px, 11.6cqw, 24px)/1.02 var(--text); text-align: center; text-wrap: balance; }
-.card-text { font: 500 clamp(11px, 7.4cqw, 18px)/1.18 var(--text); text-align: center; text-wrap: balance; padding: 0 1cqw 2cqw; }
+.card-text { font: 500 clamp(12px, 8.6cqw, 21px)/1.16 var(--text); text-align: center; text-wrap: balance; padding: 0 1cqw 2cqw; display: flex; flex-direction: column; gap: 2cqw; }
+.card-text strong { font-weight: 700; }
+.card-text .trigger { display: flex; width: max-content; margin: 0 auto 0.4em; font-size: 0.95em; }
+.k-spell .card-short { font-size: clamp(9px, 10cqw, 19px); }
+/* The smallest phones: less picture, same words. */
+@container (max-height: 112px) {
+  .card .card-art { flex-basis: 33cqh; }
+  .card.k-spell .card-art { flex-basis: 25cqh; }
+  .card-art-ink .glyph, .k-spell .card-art-ink .glyph { font-size: 24cqh; }
+  .card > .card-paper { gap: 1.5px; padding-top: 5cqw; padding-bottom: 4cqw; }
+  .card.k-spell > .card-paper { padding-block: 11cqw; }
+  .card-foot { min-height: 0; }
+}
+/* In a hand there is room for two words: what sets it off, and what it does. */
+.card-short {
+  align-self: flex-start; width: calc(var(--vis, 1) * 100%); display: flex; align-items: center; justify-content: center; gap: 0.25em; padding: 0.22em 0; white-space: nowrap;
+  font: 700 clamp(9.5px, 11cqw, 20px)/1 var(--text); color: var(--cream); background: var(--night); border-radius: 3px;
+}
+.card-short .glyph { flex: none; font-size: 1.15em; color: var(--lantern); }
+.trigger {
+  display: inline-flex; align-items: center; gap: 0.25em; padding: 0.2em 0.5em 0.18em 0.35em; vertical-align: baseline; white-space: nowrap;
+  font: 400 0.82em/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--lantern); background: var(--night); border-radius: 4px 6px 5px 7px;
+}
+.trigger .glyph { font-size: 1.25em; }
+.panel .trigger { color: var(--night); background: var(--lantern); }
 .card-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 1cqw; width: calc(var(--vis, 1) * 100%); align-self: flex-start; min-height: 15cqw;
   font: 700 clamp(8.5px, 9cqw, 16px)/1 var(--text); letter-spacing: 0.08em; text-transform: uppercase; color: #55685f;
@@ -154,7 +193,8 @@ img { display: block; }
 .card.is-dim .card-paper::after { content: ''; position: absolute; inset: 0; background: rgba(16, 32, 31, 0.4); }
 .card.is-big .card-art { flex-basis: 37cqh; }
 .card.is-big .card-name { flex: none; font-size: clamp(14px, 10cqw, 26px); }
-.card.is-big .card-foot { margin-top: auto; }
+.card.is-big .card-foot { margin-top: auto; white-space: nowrap; }
+.card.is-big.k-building .card-foot { font-size: clamp(8.5px, 6.6cqw, 15px); }
 .card-back { --gap-ink: var(--cream-dim); --gap-w: 1px; container-type: normal; }
 .card-back-ink { background: repeating-linear-gradient(45deg, var(--night-lit) 0 3px, var(--night) 3px 6px); }
 
@@ -191,6 +231,8 @@ img { display: block; }
 .hint { color: var(--lantern); }
 .context-actions { display: flex; gap: 8px; margin-top: auto; padding: 2px 3px 4px; }
 .context-actions .btn { flex: 1; }
+.context-actions .btn:has(small) { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding-inline: 4px; }
+.context-actions small { max-width: 100%; margin-top: 4px; white-space: normal; text-align: center; letter-spacing: 0; font: 700 0.76em/1 var(--text); color: #bfe8a6; }
 .log ol { list-style: none; display: flex; flex-direction: column; justify-content: flex-end; flex: 1; min-height: 0; overflow: hidden; gap: 0.12em; color: #a9bdb2; font-size: 15px; line-height: 1.2; }
 .log li.turn { color: var(--lantern); margin-top: 0.3em; }
 
@@ -220,8 +262,11 @@ img { display: block; }
   .context-actions .btn { min-height: 42px; padding: 0 0.3em; font-size: clamp(12px, 3.5vw, 16px); }
   .context-actions .btn.wide { grid-column: 1 / -1; order: -1; }
   .context-actions .btn:only-child { grid-column: 1 / -1; }
-  .context:has(.context-actions) .kind, .context:has(.context-actions) .note { display: none; }
+  .context:has(.context-actions) .hint, .context:has(.context-actions) .kind, .context:has(.context-actions) .note { display: none; }
 }
+/* The card's shape and colour already say its kind, and a lifted card needs the room. */
+@media (orientation: portrait) { .context .kind { display: none; } }
+
 
 /* ---------------------------------------------------------------- effects layer and overlays */
 

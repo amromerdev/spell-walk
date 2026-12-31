@@ -14,7 +14,7 @@ Marigold against Foxglove, two gardeners a side. The turn rules are the 1v1 rule
 | --- | --- |
 | Health | One total for the team, starting at 35 |
 | Garden | Teammates share the same four lanes, creatures and buildings |
-| Cards | Each player has their own 40-card starter deck and hand. Teammates cannot see each other's hand on screen, but may talk |
+| Cards | Each player has their own 64-card starter deck and hand. Teammates cannot see each other's hand on screen, but may talk |
 | Turn order | Teams alternate: first team's first player, second team's first, first team's second, second team's second, and round again |
 | Opening | Everyone draws 5 cards. The very first turn has 1 action. The second player to move draws 1 extra |
 | Actions and walks | 2 actions and 1 free walk on your own turn. They do not carry over to your teammate |
